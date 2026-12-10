@@ -2,108 +2,52 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-body: 'Public Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
 
-    --bg-canvas: #060b16;
-    --bg-surface: #0b1426;
-    --bg-surface-elevated: #101c34;
-    --border-subtle: #1b2e52;
-    --accent-cyan: #22d3ee;
-    --accent-teal: #14b8a6;
+    --surface-ground: #0b101b;
+    --surface-sheet: #101726;
+    --surface-muted: #141d30;
+    --surface-inset: #0d1320;
+
+    --border-rule: #223049;
+    --border-strong: #2e4061;
+
+    --ink-primary: #f1f5f9;
+    --ink-secondary: #cbd5e1;
+    --ink-muted: #94a3b8;
+
+    --status-info: #60a5fa;
+    --status-ok: #34d399;
+    --status-warn: #fbbf24;
+    --status-urgent: #f87171;
   }
 
   html {
-    font-family: var(--font-body);
-    background-color: var(--bg-canvas);
-    color: #e2e8f0;
-    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--surface-ground);
+    color: var(--ink-primary);
     color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
   }
 
   body {
     overflow-x: hidden;
-    background-color: var(--bg-canvas);
-    background-image:
-      radial-gradient(1200px 600px at 15% -5%, rgba(20, 184, 166, 0.08), transparent 65%),
-      radial-gradient(900px 500px at 88% 0%, rgba(34, 211, 238, 0.07), transparent 60%);
-    color: #e2e8f0;
+    background-color: var(--surface-ground);
+    color: var(--ink-primary);
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
-  }
-
+  .tabular-nums,
   .font-mono-tabular {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
   *:focus-visible {
-    outline: 2px solid #22d3ee;
+    outline: 2px solid #60a5fa;
     outline-offset: 2px;
   }
 }
 
-/* Command-centre surface utilities */
-.cmd-panel {
-  background: linear-gradient(180deg, rgba(16, 28, 52, 0.92) 0%, rgba(10, 19, 36, 0.96) 100%);
-  border: 1px solid #1b2e52;
-  box-shadow:
-    inset 0 1px 0 rgba(148, 163, 184, 0.08),
-    0 12px 28px -12px rgba(2, 6, 23, 0.65);
-}
-
-.cmd-panel-header {
-  background: linear-gradient(180deg, rgba(18, 33, 61, 0.72) 0%, rgba(12, 23, 44, 0.68) 100%);
-  border-bottom: 1px solid #1b2e52;
-}
-
-/* Subtle route flow dash animation on active verified routes */
-@keyframes route-flow {
-  from {
-    stroke-dashoffset: 36;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.animate-route-flow {
-  animation: route-flow 1.8s linear infinite;
-}
-
-/* Custom sleek dark scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: #080f1e;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #1e3358;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #2b497d;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .animate-route-flow {
-    animation: none !important;
-  }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
