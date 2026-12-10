@@ -67,21 +67,21 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#020617]/80 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
     >
-      <div className="bg-[#101726] border border-[#2E4061] rounded-sm w-full max-w-md shadow-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#223049] bg-[#141D30] flex items-center justify-between">
-          <h2 id="report-modal-title" className="text-sm font-semibold text-[#F1F5F9]">
+      <div className="bg-[#0F1624] border border-[#2B3C59] rounded-lg w-full max-w-md shadow-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex items-center justify-between">
+          <h2 id="report-modal-title" className="font-display text-sm font-semibold text-[#F8FAFC]">
             Log Road or Bridge Report
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close report dialog"
-            className="p-1.5 rounded-sm text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19253B]"
+            className="p-1.5 rounded-md text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#172236] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -96,7 +96,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               id="report-segment"
               value={segmentId}
               onChange={(e) => setSegmentId(e.target.value)}
-              className="w-full px-3 py-2 border border-[#2E4061] rounded-sm bg-[#0D1320] text-[#F1F5F9]"
+              className="w-full px-3 py-2 border border-[#2B3C59] rounded-md bg-[#0B111D] text-[#F1F5F9]"
             >
               {ROAD_SEGMENTS_SEED.map((seg) => (
                 <option key={seg.id} value={seg.id}>
@@ -115,7 +115,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 id="report-condition"
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as ReportCondition)}
-                className="w-full px-3 py-2 border border-[#2E4061] rounded-sm bg-[#0D1320] text-[#F1F5F9]"
+                className="w-full px-3 py-2 border border-[#2B3C59] rounded-md bg-[#0B111D] text-[#F1F5F9]"
               >
                 <option value="blocked">Blocked</option>
                 <option value="caution">Caution / Standing Water</option>
@@ -131,7 +131,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 id="report-trust"
                 value={sourceTrust}
                 onChange={(e) => setSourceTrust(e.target.value as SourceTrust)}
-                className="w-full px-3 py-2 border border-[#2E4061] rounded-sm bg-[#0D1320] text-[#F1F5F9]"
+                className="w-full px-3 py-2 border border-[#2B3C59] rounded-md bg-[#0B111D] text-[#F1F5F9]"
               >
                 <option value="verified">Verified Responder / DOT</option>
                 <option value="sensor">Roadway Sensor</option>
@@ -149,7 +149,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               type="text"
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="w-full px-3 py-2 border border-[#2E4061] rounded-sm bg-[#0D1320] text-[#F1F5F9]"
+              className="w-full px-3 py-2 border border-[#2B3C59] rounded-md bg-[#0B111D] text-[#F1F5F9]"
               placeholder="e.g., Fire Engine 7, Swiftwater Unit 4"
             />
           </div>
@@ -163,7 +163,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="w-full px-3 py-2 border border-[#2E4061] rounded-sm bg-[#0D1320] text-[#F1F5F9]"
+              className="w-full px-3 py-2 border border-[#2B3C59] rounded-md bg-[#0B111D] text-[#F1F5F9]"
             />
           </div>
 
@@ -171,13 +171,13 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-[#CBD5E1] border border-[#2E4061] bg-[#141D30] rounded-sm hover:bg-[#19253B]"
+              className="px-3.5 py-2 text-xs font-medium text-[#CBD5E1] border border-[#2B3C59] bg-[#141D2F] rounded-md hover:bg-[#1A263D] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-semibold text-[#0B101B] bg-[#E2E8F0] rounded-sm hover:bg-white"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] rounded-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#3B82F6] transition-colors"
             >
               Submit Report & Re-Plan
             </button>

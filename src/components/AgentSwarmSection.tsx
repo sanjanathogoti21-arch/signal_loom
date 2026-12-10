@@ -18,11 +18,11 @@ export const AgentSwarmSection: React.FC<AgentSwarmSectionProps> = ({ briefs }) 
     <section
       id="agents-section"
       aria-label="Coordinated planning briefs"
-      className="bg-[#101726]"
+      className="bg-[#0F1624]"
     >
-      <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+          <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
             Planning Reasoning Log
           </h2>
           <p className="text-xs text-[#94A3B8]">
@@ -31,28 +31,28 @@ export const AgentSwarmSection: React.FC<AgentSwarmSectionProps> = ({ briefs }) 
         </div>
       </div>
 
-      <div className="divide-y divide-[#1E2A40]">
+      <div className="divide-y divide-[#182235]">
         {briefs.map((brief) => {
           const Icon = AGENT_ICONS[brief.agentId];
           return (
             <div
               key={brief.agentId}
               className={`px-4 py-3 text-xs transition-colors ${
-                brief.changedInLastUpdate ? 'bg-[#21190B]' : 'bg-[#101726]'
+                brief.changedInLastUpdate ? 'bg-[#1D160B]' : 'bg-[#0F1624]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <Icon className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" aria-hidden="true" />
-                  <h3 className="text-xs font-semibold text-[#F1F5F9]">
+                  <h3 className="text-xs font-semibold text-[#F8FAFC]">
                     {brief.agentName}
                   </h3>
-                  <span aria-hidden="true" className="text-[#334666]">·</span>
-                  <span className="text-[#94A3B8] tabular-nums">{brief.evidenceUsed}</span>
+                  <span aria-hidden="true" className="text-[#334155]">·</span>
+                  <span className="text-[#94A3B8] font-mono-data truncate">{brief.evidenceUsed}</span>
                 </div>
                 <span
                   className={`font-semibold shrink-0 ${
-                    brief.changedInLastUpdate ? 'text-[#FCD34D]' : 'text-[#6EE7B7]'
+                    brief.changedInLastUpdate ? 'text-[#FBBF24]' : 'text-[#34D399]'
                   }`}
                 >
                   {brief.changedInLastUpdate ? 'Updated' : 'Current'}

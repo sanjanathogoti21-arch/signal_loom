@@ -33,17 +33,17 @@ const SAFETY_META: Record<
 > = {
   confirmed: {
     label: 'Confirmed Passable',
-    colorClass: 'text-[#6EE7B7]',
+    colorClass: 'text-[#34D399]',
     Icon: CheckCircle2,
   },
   uncertain: {
     label: 'Safety Uncertain',
-    colorClass: 'text-[#FCD34D]',
+    colorClass: 'text-[#FBBF24]',
     Icon: AlertTriangle,
   },
   blocked: {
     label: 'Route Blocked',
-    colorClass: 'text-[#FCA5A5]',
+    colorClass: 'text-[#F87171]',
     Icon: OctagonX,
   },
 };
@@ -63,7 +63,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
     const safety = isVehicleDown
       ? {
           label: 'Vehicle Out of Service',
-          colorClass: 'text-[#FCA5A5]',
+          colorClass: 'text-[#F87171]',
           Icon: Wrench,
         }
       : SAFETY_META[delivery.routeSafety];
@@ -83,7 +83,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
     return (
       <article
         key={delivery.id}
-        className="p-4 bg-[#101726] space-y-2.5"
+        className="p-4 bg-[#0F1624] space-y-3"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -94,11 +94,11 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
               <span aria-hidden="true">·</span>
               <span className="font-medium text-[#F1F5F9]">{vehicle.callSign}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
+              <span className="font-mono-data">
                 {delivery.totalItems}/{vehicle.capacityItems} items
               </span>
             </div>
-            <h3 className="text-sm font-semibold text-[#F1F5F9] mt-0.5">
+            <h3 className="font-display text-sm font-semibold text-[#F8FAFC] mt-0.5">
               {shelter.name}
             </h3>
           </div>
@@ -112,12 +112,12 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
         </div>
 
         {/* Cargo Line */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs bg-[#0D1320] border border-[#223049] rounded-sm px-2.5 py-1.5 tabular-nums text-[#F1F5F9]">
-          <span className="text-[#94A3B8] font-medium">Cargo:</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs bg-[#0B111D] border border-[#1E2A40] rounded-md px-3 py-2 font-mono-data text-[#F1F5F9]">
+          <span className="font-sans text-[#94A3B8] font-medium">Cargo:</span>
           <span className="font-semibold">{delivery.cargo.water} Water</span>
-          <span aria-hidden="true" className="text-[#334666]">·</span>
+          <span aria-hidden="true" className="text-[#334155]">·</span>
           <span className="font-semibold">{delivery.cargo.medicalKits} Med Kits</span>
-          <span aria-hidden="true" className="text-[#334666]">·</span>
+          <span aria-hidden="true" className="text-[#334155]">·</span>
           <span className="font-semibold">{delivery.cargo.blankets} Blankets</span>
         </div>
 
@@ -125,22 +125,22 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
         <div className="text-xs space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[#F1F5F9] min-w-0">
-              <Truck className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
+              <Truck className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" aria-hidden="true" />
               <span className="font-medium">{delivery.routeLabel}</span>
             </div>
             {delivery.routeSafety !== 'blocked' && (
-              <div className="inline-flex items-center gap-1 tabular-nums text-[#F1F5F9] font-semibold shrink-0">
+              <div className="inline-flex items-center gap-1 font-mono-data text-[#F8FAFC] font-semibold shrink-0">
                 <Clock className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
                 <span>{delivery.etaMinutes} min</span>
                 {etaDelta > 0 && (
-                  <span className="text-[#FCD34D]">(+{etaDelta}m detour)</span>
+                  <span className="text-[#FBBF24]">(+{etaDelta}m)</span>
                 )}
               </div>
             )}
           </div>
 
           <p className="text-[#94A3B8] leading-relaxed">
-            <span className="font-semibold text-[#F1F5F9]">Assignment rationale: </span>
+            <span className="font-semibold text-[#E2E8F0]">Assignment rationale: </span>
             {delivery.whyPrioritized}
           </p>
 
@@ -149,7 +149,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
               delivery.routeSafety === 'blocked'
                 ? 'text-[#FCA5A5]'
                 : delivery.routeSafety === 'uncertain'
-                  ? 'text-[#FCD34D]'
+                  ? 'text-[#FDE68A]'
                   : 'text-[#CBD5E1]'
             }`}
           >
@@ -165,7 +165,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
                     key={segId}
                     type="button"
                     onClick={() => onSelectSegment(segId)}
-                    className="text-xs font-medium text-[#FCD34D] underline decoration-[#F59E0B]/60 underline-offset-2 hover:text-[#FDE68A] text-left"
+                    className="text-xs font-medium text-[#FBBF24] underline decoration-[#F59E0B]/55 underline-offset-2 hover:text-[#FDE68A] text-left"
                   >
                     Inspect flagged segment: {ev.segment.name} ({ev.latestReport.source} ·{' '}
                     <span className="tabular-nums">
@@ -180,16 +180,16 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
         </div>
 
         {/* Dispatcher Actions */}
-        <div className="pt-2.5 border-t border-[#1A2538] flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#182235] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {delivery.requiresGroundCheck && checkSegId ? (
               <button
                 type="button"
                 onClick={() => onRequestGroundCheck(checkSegId)}
                 disabled={checkAlreadyQueued}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-sm border border-[#B45309] bg-[#21190B] text-[#FCD34D] hover:bg-[#2E220D] disabled:opacity-55 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-[#B45309]/70 bg-[#241B0A] text-[#FDE68A] hover:bg-[#2F230D] disabled:opacity-55 transition-colors whitespace-nowrap"
               >
-                <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <SearchCheck className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
                 {checkAlreadyQueued ? 'Ground check queued' : 'Request ground check'}
               </button>
             ) : (
@@ -200,24 +200,24 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
           <div className="flex items-center gap-2">
             {approvalState === 'approved-local' ? (
               <>
-                <span className="text-xs font-semibold text-[#6EE7B7]">
+                <span className="text-xs font-semibold text-[#34D399]">
                   Approved locally
                 </span>
                 <button
                   type="button"
                   onClick={() => onSetApproval(delivery.id, 'draft')}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] border border-[#2E4061] bg-[#141D30] rounded-sm hover:bg-[#19253B] whitespace-nowrap"
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] border border-[#2B3C59] bg-[#141D2F] rounded-md hover:bg-[#1A263D] transition-colors whitespace-nowrap"
                 >
                   Revert
                 </button>
               </>
             ) : approvalState === 'held' ? (
               <>
-                <span className="text-xs font-semibold text-[#FCD34D]">Held</span>
+                <span className="text-xs font-semibold text-[#FBBF24]">Held</span>
                 <button
                   type="button"
                   onClick={() => onSetApproval(delivery.id, 'draft')}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] border border-[#2E4061] bg-[#141D30] rounded-sm hover:bg-[#19253B] whitespace-nowrap"
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] border border-[#2B3C59] bg-[#141D2F] rounded-md hover:bg-[#1A263D] transition-colors whitespace-nowrap"
                 >
                   Resume draft
                 </button>
@@ -227,7 +227,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetApproval(delivery.id, 'held')}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] border border-[#2E4061] bg-[#141D30] rounded-sm hover:bg-[#19253B] transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] border border-[#2B3C59] bg-[#141D2F] rounded-md hover:bg-[#1A263D] transition-colors whitespace-nowrap"
                 >
                   Hold
                 </button>
@@ -235,7 +235,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
                   type="button"
                   onClick={() => onSetApproval(delivery.id, 'approved-local')}
                   disabled={delivery.routeSafety === 'blocked'}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#0B101B] bg-[#E2E8F0] rounded-sm hover:bg-white disabled:opacity-40 transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#2563EB] rounded-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#3B82F6] disabled:opacity-40 transition-colors whitespace-nowrap"
                 >
                   Approve draft
                 </button>
@@ -251,11 +251,11 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
     <section
       id="plan-section"
       aria-label="Delivery-plan inspector"
-      className="bg-[#101726]"
+      className="bg-[#0F1624]"
     >
-      <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30]">
+      <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E]">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+          <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
             Delivery-Plan Inspector
           </h2>
           <span className="text-xs font-medium text-[#60A5FA] whitespace-nowrap">
@@ -268,7 +268,7 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
         </p>
       </div>
 
-      <div className="divide-y divide-[#223049]">
+      <div className="divide-y divide-[#1E2A40]">
         {plan.deliveries.map(renderDelivery)}
       </div>
 
@@ -276,13 +276,13 @@ export const DraftPlanPanel: React.FC<DraftPlanPanelProps> = ({
       {plan.deferredShelters.map((item) => (
         <div
           key={item.shelter.id}
-          className="px-4 py-3 bg-[#0D1320] border-t border-[#223049] text-xs"
+          className="px-4 py-3 bg-[#0B111D] border-t border-[#1E2A40] text-xs"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-[#F1F5F9]">
+            <span className="font-semibold text-[#F8FAFC]">
               Wave 2 Queue · {item.shelter.name}
             </span>
-            <span className="text-[#94A3B8] tabular-nums">
+            <span className="text-[#94A3B8] font-mono-data">
               {item.shelter.evacuees} residents
             </span>
           </div>

@@ -57,13 +57,13 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
     <section
       id="evidence-section"
       aria-label="Road evidence timeline and ground checks"
-      className="divide-y divide-[#223049] bg-[#101726]"
+      className="divide-y divide-[#1E2A40] bg-[#0F1624]"
     >
       {/* Evidence Timeline */}
       <div>
-        <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+            <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
               Evidence Timeline & Source Freshness
             </h2>
             <p className="text-xs text-[#94A3B8]">
@@ -72,13 +72,13 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center p-0.5 bg-[#0D1320] rounded-sm border border-[#223049]">
+            <div className="inline-flex items-center p-0.5 bg-[#0B111D] rounded-md border border-[#1E2A40]">
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-xs transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
                   filter === 'all'
-                    ? 'bg-[#1D2B44] text-[#F1F5F9]'
+                    ? 'bg-[#1D2D49] text-[#F8FAFC] shadow-xs'
                     : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
@@ -87,9 +87,9 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
               <button
                 type="button"
                 onClick={() => setFilter('flagged')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-xs transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap ${
                   filter === 'flagged'
-                    ? 'bg-[#1D2B44] text-[#F1F5F9]'
+                    ? 'bg-[#1D2D49] text-[#F8FAFC] shadow-xs'
                     : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
@@ -100,15 +100,15 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
             <button
               type="button"
               onClick={() => onOpenReportModal()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#F1F5F9] bg-[#141D30] border border-[#2E4061] rounded-sm hover:bg-[#19253B] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#E2E8F0] bg-[#141D2F] border border-[#2B3C59] rounded-md hover:bg-[#1A263D] transition-colors whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
               Add report
             </button>
           </div>
         </div>
 
-        <div className="divide-y divide-[#1A2538] max-h-96 overflow-y-auto">
+        <div className="divide-y divide-[#182235] max-h-96 overflow-y-auto">
           {visibleReports.map((report) => {
             const evalSeg = plan.evaluatedSegments[report.segmentId];
             const isStale = report.ageMinutes > 90;
@@ -116,7 +116,7 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
             const isCaution = report.condition === 'caution';
 
             let StatusIcon = CheckCircle2;
-            let statusColor = 'text-[#6EE7B7]';
+            let statusColor = 'text-[#34D399]';
             let statusWord = 'Open';
 
             if (report.superseded) {
@@ -125,15 +125,15 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
               statusWord = 'Superseded';
             } else if (isBlocked) {
               StatusIcon = OctagonX;
-              statusColor = 'text-[#FCA5A5]';
+              statusColor = 'text-[#F87171]';
               statusWord = 'Blocked';
             } else if (isCaution) {
               StatusIcon = AlertTriangle;
-              statusColor = 'text-[#FCD34D]';
+              statusColor = 'text-[#FBBF24]';
               statusWord = 'Caution';
             } else if (isStale || report.sourceTrust === 'citizen') {
               StatusIcon = Clock;
-              statusColor = 'text-[#FCD34D]';
+              statusColor = 'text-[#FBBF24]';
               statusWord = 'Stale / Uncertain';
             }
 
@@ -142,8 +142,8 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
                 key={report.id}
                 className={`px-4 py-3 text-xs transition-colors ${
                   report.superseded
-                    ? 'bg-[#0D1320] opacity-65'
-                    : 'bg-[#101726] hover:bg-[#141D30]'
+                    ? 'bg-[#0B111D] opacity-65'
+                    : 'bg-[#0F1624] hover:bg-[#141D2F]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,15 +152,15 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectSegment(report.segmentId)}
-                      className="font-semibold text-[#F1F5F9] hover:text-[#60A5FA] hover:underline"
+                      className="font-semibold text-[#F8FAFC] hover:text-[#60A5FA] hover:underline"
                     >
                       {evalSeg?.segment.name ?? report.segmentId}
                     </button>
-                    <span aria-hidden="true" className="text-[#334666]">·</span>
+                    <span aria-hidden="true" className="text-[#334155]">·</span>
                     <span className={`font-semibold ${statusColor}`}>{statusWord}</span>
                   </div>
 
-                  <div className="text-[#94A3B8] tabular-nums">
+                  <div className="text-[#94A3B8] font-mono-data">
                     {report.source} · {formatAgeMinutes(report.ageMinutes)}
                   </div>
                 </div>
@@ -181,7 +181,7 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
                         type="button"
                         onClick={() => onRequestGroundCheck(report.segmentId)}
                         disabled={activeCheckIds.has(report.segmentId)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#FCD34D] hover:underline disabled:opacity-55"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#FBBF24] hover:text-[#FDE68A] hover:underline disabled:opacity-55"
                       >
                         <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
                         {activeCheckIds.has(report.segmentId)
@@ -198,24 +198,24 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
 
       {/* Ground Check Queue */}
       <div>
-        <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30] flex items-center justify-between gap-2">
+        <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+            <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
               Ground Check Queue
             </h2>
             <p className="text-xs text-[#94A3B8]">
               Scout verification requests for stale or conflicting route reports.
             </p>
           </div>
-          <span className="text-xs tabular-nums text-[#94A3B8]">
+          <span className="text-xs font-mono-data text-[#94A3B8]">
             {groundChecks.length} logged
           </span>
         </div>
 
         {groundChecks.length === 0 ? (
-          <div className="px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#101726]">
+          <div className="px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#0F1624]">
             <div className="text-xs">
-              <p className="font-semibold text-[#F1F5F9]">
+              <p className="font-semibold text-[#F8FAFC]">
                 No ground checks queued yet
               </p>
               <p className="text-[#94A3B8] mt-0.5">
@@ -226,29 +226,29 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
               <button
                 type="button"
                 onClick={() => onRequestGroundCheck(plan.uncertainActiveSegmentIds[0])}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border border-[#B45309] bg-[#21190B] text-[#FCD34D] hover:bg-[#2E220D] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-[#B45309]/70 bg-[#241B0A] text-[#FDE68A] hover:bg-[#2F230D] transition-colors whitespace-nowrap shrink-0"
               >
-                <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <SearchCheck className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
                 Request check on{' '}
                 {plan.evaluatedSegments[plan.uncertainActiveSegmentIds[0]].segment.name}
               </button>
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[#1A2538]">
+          <div className="divide-y divide-[#182235]">
             {groundChecks.map((task) => (
-              <div key={task.id} className="px-4 py-3 text-xs bg-[#101726]">
+              <div key={task.id} className="px-4 py-3 text-xs bg-[#0F1624]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#F1F5F9] text-sm">
+                  <span className="font-semibold text-[#F8FAFC] text-sm">
                     {task.segmentName}
                   </span>
                   <span
                     className={`font-semibold ${
                       task.status === 'resolved-passable'
-                        ? 'text-[#6EE7B7]'
+                        ? 'text-[#34D399]'
                         : task.status === 'resolved-blocked'
-                          ? 'text-[#FCA5A5]'
-                          : 'text-[#FCD34D]'
+                          ? 'text-[#F87171]'
+                          : 'text-[#FBBF24]'
                     }`}
                   >
                     {task.status === 'draft-queued'
@@ -259,34 +259,34 @@ export const EvidenceAndChecks: React.FC<EvidenceAndChecksProps> = ({
                   </span>
                 </div>
 
-                <div className="text-[#94A3B8] mt-0.5 tabular-nums">
+                <div className="text-[#94A3B8] mt-0.5 font-mono-data">
                   {task.assignedUnit} · Requested {task.requestedAtLabel}
                 </div>
                 <p className="text-[#CBD5E1] mt-1 leading-relaxed">{task.reason}</p>
 
                 {task.status === 'draft-queued' ? (
-                  <div className="mt-2.5 pt-2 border-t border-[#1A2538] flex flex-wrap items-center gap-2">
+                  <div className="mt-2.5 pt-2 border-t border-[#182235] flex flex-wrap items-center gap-2">
                     <span className="text-xs font-medium text-[#94A3B8]">
                       Simulate scout outcome:
                     </span>
                     <button
                       type="button"
                       onClick={() => onResolveGroundCheck(task.id, 'passable')}
-                      className="px-2.5 py-1 text-xs font-semibold rounded-sm border border-[#065F46] bg-[#0B221B] text-[#6EE7B7] hover:bg-[#103026] transition-colors"
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md border border-[#059669]/60 bg-[#0B231D] text-[#34D399] hover:bg-[#103028] transition-colors"
                     >
                       Scout: Passable (V-1)
                     </button>
                     <button
                       type="button"
                       onClick={() => onResolveGroundCheck(task.id, 'blocked')}
-                      className="px-2.5 py-1 text-xs font-semibold rounded-sm border border-[#991B1B] bg-[#261116] text-[#FCA5A5] hover:bg-[#35171E] transition-colors"
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md border border-[#B91C1C]/70 bg-[#221015] text-[#FCA5A5] hover:bg-[#31171E] transition-colors"
                     >
                       Scout: Flooded / Blocked
                     </button>
                   </div>
                 ) : (
                   task.outcomeNote && (
-                    <p className="mt-1.5 text-[#F1F5F9] font-medium">{task.outcomeNote}</p>
+                    <p className="mt-1.5 text-[#F8FAFC] font-medium">{task.outcomeNote}</p>
                   )
                 )}
               </div>

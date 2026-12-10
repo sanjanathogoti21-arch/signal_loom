@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   CloudRain,
+  Menu,
   OctagonX,
   Plus,
   RotateCcw,
@@ -18,6 +19,7 @@ import {
   DepotFleetPanel,
   UrgentSheltersPanel,
 } from './components/ResourcesAndShelters';
+import { Sidebar, WorkspaceSectionId } from './components/Sidebar';
 import { TacticalMap } from './components/TacticalMap';
 import { TimelineControlPanel } from './components/TimelineControlPanel';
 import {
@@ -62,6 +64,10 @@ export default function App() {
   const [modalSegmentId, setModalSegmentId] = useState<string | undefined>(
     undefined
   );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [activeSection, setActiveSection] =
+    useState<WorkspaceSectionId>('map-section');
 
   const plan = useMemo(
     () => computeSwarmPlan(reports, previousPlan, scenarioContext),
@@ -296,6 +302,14 @@ export default function App() {
     setReportModalOpen(true);
   };
 
+  const handleNavigateSection = (sectionId: WorkspaceSectionId) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   const firstUncertainSegId = plan.uncertainActiveSegmentIds[0];
 
   const StatusIcon =
@@ -305,49 +319,90 @@ export default function App() {
         ? AlertTriangle
         : CheckCircle2;
 
-  const statusToneClasses =
+  const statusTextClass =
     responseStatus.tone === 'urgent'
-      ? 'text-[#FCA5A5] bg-[#261116] border-[#991B1B]'
+      ? 'text-[#F87171]'
       : responseStatus.tone === 'warning'
-        ? 'text-[#FCD34D] bg-[#21190B] border-[#92400E]'
-        : 'text-[#6EE7B7] bg-[#0B221B] border-[#065F46]';
+        ? 'text-[#FBBF24]'
+        : 'text-[#34D399]';
 
   return (
-    <div id="top" className="min-h-screen bg-[#0B101B] text-[#F1F5F9] flex flex-col">
+    <div
+      id="top"
+      className="min-h-screen bg-[#090D16] bg-[radial-gradient(ellipse_80%_40%_at_50%_0%,rgba(30,58,138,0.14),transparent)] text-[#F1F5F9] flex"
+    >
       <a
         href="#main-workspace"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-[#E2E8F0] focus:text-[#0B101B] focus:rounded-sm text-xs font-semibold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-[#2563EB] focus:text-white focus:rounded-md text-xs font-semibold"
       >
         Skip to emergency coordination workspace
       </a>
 
-      {/* Compact Operations Header */}
-      <header className="bg-[#101726] border-b border-[#223049]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-          {/* Brand + Incident + Status */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
-            <a
-              href="#top"
-              className="text-base font-bold tracking-tight text-[#F1F5F9] whitespace-nowrap shrink-0"
-            >
-              Signal Loom
-            </a>
-            <span aria-hidden="true" className="text-[#334666]">/</span>
-            <h1 className="text-sm font-semibold text-[#CBD5E1] whitespace-nowrap shrink-0">
-              {SCENARIO_META.incidentName}
-            </h1>
+      <Sidebar
+        plan={plan}
+        groundChecks={groundChecks}
+        activeSection={activeSection}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileSidebarOpen}
+        isPlaying={isPlaying}
+        northBridgeBlocked={northBridgeBlocked}
+        firstUncertainSegId={firstUncertainSegId}
+        activeCheckSegmentIds={activeCheckSegmentIds}
+        currentClock={scenarioContext.currentClock}
+        riverStage={scenarioContext.riverStage}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        onNavigateSection={handleNavigateSection}
+        onReportNorthBridgeBlocked={handleReportNorthBridgeBlocked}
+        onRequestGroundCheck={handleRequestGroundCheck}
+        onOpenReportModal={() => handleOpenReportModal()}
+        onSimulateFlood={handleSimulateFlood}
+        onReset={handleResetDemo}
+      />
 
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm border text-xs font-semibold max-w-full ${statusToneClasses}`}
-            >
-              <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{responseStatus.label}</span>
-            </span>
-
-            <span className="text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
-              {scenarioContext.currentClock} · River {scenarioContext.riverStage}
-            </span>
-          </div>
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Operations Header */}
+        <header className="bg-[#0D1320]/95 backdrop-blur-xs border-b border-[#1E2A40]">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            {/* Brand / Context + Inline Status */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open navigation sidebar"
+                className="lg:hidden p-1.5 -ml-1.5 rounded-md text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#172236] transition-colors shrink-0"
+              >
+                <Menu className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <a
+                href="#top"
+                className={`font-display text-[17px] font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0 ${
+                  sidebarCollapsed ? '' : 'lg:hidden'
+                }`}
+              >
+                Signal Loom
+              </a>
+              <span
+                aria-hidden="true"
+                className={`text-[#334155] ${sidebarCollapsed ? '' : 'lg:hidden'}`}
+              >
+                /
+              </span>
+              <h1 className="text-sm font-semibold text-[#F8FAFC] whitespace-nowrap shrink-0">
+                {SCENARIO_META.incidentName}
+              </h1>
+              <span aria-hidden="true" className="hidden sm:inline text-[#334155]">·</span>
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold max-w-full ${statusTextClass}`}
+              >
+                <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{responseStatus.label}</span>
+              </span>
+              <span aria-hidden="true" className="hidden md:inline text-[#334155]">·</span>
+              <span className="text-xs text-[#94A3B8] font-mono-data whitespace-nowrap">
+                {scenarioContext.currentClock} · River {scenarioContext.riverStage}
+              </span>
+            </div>
 
           {/* Primary & Supporting Actions */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -355,7 +410,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleReportNorthBridgeBlocked}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] rounded-sm hover:bg-[#DC2626] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#DC2626] rounded-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#EF4444] transition-colors whitespace-nowrap shrink-0"
               >
                 <OctagonX className="w-3.5 h-3.5" aria-hidden="true" />
                 Report North Bridge Blocked
@@ -366,9 +421,9 @@ export default function App() {
                   type="button"
                   onClick={() => handleRequestGroundCheck(firstUncertainSegId)}
                   disabled={activeCheckSegmentIds.has(firstUncertainSegId)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FCD34D] bg-[#21190B] border border-[#B45309] rounded-sm hover:bg-[#2E220D] disabled:opacity-55 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] bg-[#241B0A] border border-[#B45309]/70 rounded-md hover:bg-[#2F230D] disabled:opacity-55 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <SearchCheck className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
                   {activeCheckSegmentIds.has(firstUncertainSegId)
                     ? 'Ground Check Queued'
                     : 'Request Ground Check'}
@@ -379,16 +434,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleOpenReportModal()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F1F5F9] bg-[#141D30] border border-[#2E4061] rounded-sm hover:bg-[#19253B] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E2E8F0] bg-[#141D2F] border border-[#2B3C59] rounded-md hover:bg-[#1A263D] hover:border-[#3B5278] transition-colors whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <Plus className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
               Add Report
             </button>
 
             <button
               type="button"
               onClick={handleSimulateFlood}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F1F5F9] bg-[#141D30] border border-[#2E4061] rounded-sm hover:bg-[#19253B] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E2E8F0] bg-[#141D2F] border border-[#2B3C59] rounded-md hover:bg-[#1A263D] hover:border-[#3B5278] transition-colors whitespace-nowrap shrink-0"
             >
               <CloudRain className="w-3.5 h-3.5 text-[#60A5FA]" aria-hidden="true" />
               {isPlaying ? 'Pause Timeline' : 'Simulate Flood'}
@@ -397,7 +452,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleResetDemo}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] bg-[#0D1320] border border-[#223049] rounded-sm hover:text-[#F1F5F9] hover:bg-[#141D30] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] bg-[#0B111D] border border-[#1E2A40] rounded-md hover:text-[#F1F5F9] hover:bg-[#141D2F] transition-colors whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -418,27 +473,27 @@ export default function App() {
       {/* Main Dispatch Workstation */}
       <main
         id="main-workspace"
-        className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4 flex-1"
+        className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1"
       >
         {/* Re-Plan Notice when an Event or Report Updates the Plan */}
         {changeAlert && (
           <section
             role="status"
             aria-live="polite"
-            className="bg-[#21190B] border border-[#B45309] rounded-sm px-4 py-3"
+            className="bg-[#1B150A] border border-[#B45309]/65 rounded-lg px-4 py-3.5 shadow-[inset_0_1px_0_rgba(251,191,36,0.08)]"
           >
             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#FCD34D]">
-                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#FDE68A]">
+                  <AlertTriangle className="w-4 h-4 text-[#FBBF24] shrink-0" aria-hidden="true" />
                   <span>{changeAlert.title}</span>
                 </div>
                 <p className="text-xs text-[#F1F5F9]">
-                  <span className="font-semibold text-[#FCD34D]">Affected delivery: </span>
+                  <span className="font-semibold text-[#FBBF24]">Affected delivery: </span>
                   {changeAlert.affectedDelivery}
                 </p>
                 <p className="text-xs text-[#F1F5F9]">
-                  <span className="font-semibold text-[#FCD34D]">Revised recommendation: </span>
+                  <span className="font-semibold text-[#FBBF24]">Revised recommendation: </span>
                   {changeAlert.revisedRecommendation}
                 </p>
                 <p className="text-xs text-[#CBD5E1] leading-relaxed">
@@ -454,9 +509,9 @@ export default function App() {
                       handleRequestGroundCheck(changeAlert.targetSegmentId!)
                     }
                     disabled={activeCheckSegmentIds.has(changeAlert.targetSegmentId)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FCD34D] bg-[#101726] border border-[#B45309] rounded-sm hover:bg-[#2E220D] disabled:opacity-55 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FDE68A] bg-[#0F1624] border border-[#B45309]/70 rounded-md hover:bg-[#291F0C] disabled:opacity-55 transition-colors whitespace-nowrap"
                   >
-                    <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <SearchCheck className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" />
                     {activeCheckSegmentIds.has(changeAlert.targetSegmentId)
                       ? 'Ground check requested'
                       : `Request ground check (${
@@ -469,7 +524,7 @@ export default function App() {
                   type="button"
                   onClick={() => setChangeAlert(null)}
                   aria-label="Dismiss update notice"
-                  className="p-1.5 rounded-sm text-[#FCD34D] hover:bg-[#2E220D]"
+                  className="p-1.5 rounded-md text-[#FBBF24] hover:bg-[#291F0C] transition-colors"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -479,8 +534,8 @@ export default function App() {
         )}
 
         {/* Primary Workstation Sheet: Map Focal Point + Timeline (8 cols) | Plan Inspector + Request Queue (4 cols) */}
-        <div className="bg-[#101726] border border-[#223049] grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-8 lg:border-r lg:border-[#223049] flex flex-col justify-between">
+        <div className="bg-[#0F1624] border border-[#1E2A40] rounded-lg overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.03)] grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-8 lg:border-r lg:border-[#1E2A40] flex flex-col justify-between">
             <TacticalMap
               plan={plan}
               riverStage={scenarioContext.riverStage}
@@ -501,7 +556,7 @@ export default function App() {
             />
           </div>
 
-          <div className="lg:col-span-4 border-t lg:border-t-0 border-[#223049] divide-y divide-[#223049]">
+          <div className="lg:col-span-4 border-t lg:border-t-0 border-[#1E2A40] divide-y divide-[#1E2A40]">
             <DraftPlanPanel
               plan={plan}
               approvals={approvals}
@@ -522,8 +577,8 @@ export default function App() {
         </div>
 
         {/* Secondary Operations Sheet: Evidence & Ground Checks (7 cols) | Depot Stock, Fleet & Planning Reasoning (5 cols) */}
-        <div className="bg-[#101726] border border-[#223049] grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 lg:border-r lg:border-[#223049]">
+        <div className="bg-[#0F1624] border border-[#1E2A40] rounded-lg overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.03)] grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-7 lg:border-r lg:border-[#1E2A40]">
             <EvidenceAndChecks
               reports={reports}
               plan={plan}
@@ -535,15 +590,15 @@ export default function App() {
             />
           </div>
 
-          <div className="lg:col-span-5 border-t lg:border-t-0 border-[#223049] divide-y divide-[#223049]">
+          <div className="lg:col-span-5 border-t lg:border-t-0 border-[#1E2A40] divide-y divide-[#1E2A40]">
             <DepotFleetPanel plan={plan} />
             <AgentSwarmSection briefs={plan.specialistBriefs} />
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-[#223049] bg-[#101726] mt-2">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+      <footer className="border-t border-[#1E2A40] bg-[#0D1320] mt-2">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
           <span>Signal Loom · Eastbank Flood Emergency Logistics Prototype</span>
           <span>
             Local deterministic simulation · All dispatch proposals require human approval
@@ -551,12 +606,13 @@ export default function App() {
         </div>
       </footer>
 
-      <ReportModal
-        isOpen={reportModalOpen}
-        initialSegmentId={modalSegmentId}
-        onClose={() => setReportModalOpen(false)}
-        onSubmitReport={applyNewReport}
-      />
+        <ReportModal
+          isOpen={reportModalOpen}
+          initialSegmentId={modalSegmentId}
+          onClose={() => setReportModalOpen(false)}
+          onSubmitReport={applyNewReport}
+        />
+      </div>
     </div>
   );
 }

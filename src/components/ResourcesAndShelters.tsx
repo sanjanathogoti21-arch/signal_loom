@@ -15,17 +15,17 @@ const URGENCY_META: Record<
 > = {
   urgent: {
     label: 'Urgent',
-    className: 'text-[#FCA5A5]',
+    className: 'text-[#F87171]',
     Icon: AlertTriangle,
   },
   high: {
     label: 'High',
-    className: 'text-[#FCD34D]',
+    className: 'text-[#FBBF24]',
     Icon: Clock,
   },
   moderate: {
     label: 'Moderate',
-    className: 'text-[#93C5FD]',
+    className: 'text-[#60A5FA]',
     Icon: MapPin,
   },
 };
@@ -39,18 +39,18 @@ export const UrgentSheltersPanel: React.FC<UrgentSheltersPanelProps> = ({
     <section
       id="shelters-section"
       aria-label="Shelter request queue"
-      className="bg-[#101726]"
+      className="bg-[#0F1624]"
     >
-      <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30] flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+      <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
           Shelter Request Queue
         </h2>
-        <span className="text-xs text-[#94A3B8] tabular-nums">
+        <span className="text-xs text-[#94A3B8] font-mono-data">
           3 shelters · 283 evacuees
         </span>
       </div>
 
-      <div className="divide-y divide-[#1E2A40]">
+      <div className="divide-y divide-[#182235]">
         {SHELTERS_SEED.map((shelter) => {
           const cov = plan.shelterCoverage[shelter.id] ?? {
             water: 0,
@@ -67,15 +67,15 @@ export const UrgentSheltersPanel: React.FC<UrgentSheltersPanelProps> = ({
               type="button"
               onClick={() => onSelectShelter(shelter.id)}
               className={`w-full text-left px-4 py-3 transition-colors block ${
-                isSelected ? 'bg-[#172844]' : 'bg-[#101726] hover:bg-[#141D30]'
+                isSelected ? 'bg-[#162744]' : 'bg-[#0F1624] hover:bg-[#141D2F]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-sm font-semibold text-[#F1F5F9]">
+                  <span className="text-sm font-semibold text-[#F8FAFC]">
                     {shelter.name}
                   </span>
-                  <span className="text-xs text-[#94A3B8] ml-2 tabular-nums">
+                  <span className="text-xs text-[#94A3B8] ml-2 font-mono-data">
                     {shelter.evacuees} evacuees
                   </span>
                 </div>
@@ -89,7 +89,7 @@ export const UrgentSheltersPanel: React.FC<UrgentSheltersPanelProps> = ({
 
               <p className="text-xs text-[#CBD5E1] mt-1">{shelter.urgencyNote}</p>
 
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-[#E2E8F0]">
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-data text-[#E2E8F0]">
                 <span>
                   Water: <strong className="text-[#60A5FA]">{cov.water}</strong>/{shelter.needs.water}
                 </span>
@@ -155,36 +155,36 @@ export const DepotFleetPanel: React.FC<DepotFleetPanelProps> = ({ plan }) => {
     <section
       id="inventory-section"
       aria-label="Depot supplies and vehicle fleet"
-      className="bg-[#101726]"
+      className="bg-[#0F1624]"
     >
-      <div className="px-4 py-2.5 border-b border-[#223049] bg-[#141D30] flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#F1F5F9] tracking-tight">
+      <div className="px-4 py-3 border-b border-[#1E2A40] bg-[#131C2E] flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-semibold text-[#F8FAFC] tracking-tight">
           Depot Stock & Fleet
         </h2>
         <span className="text-xs text-[#94A3B8]">{DEPOT_SEED.name}</span>
       </div>
 
       {/* Supply Allocation Table */}
-      <div className="px-4 py-2.5 border-b border-[#223049] overflow-x-auto">
+      <div className="px-4 py-2.5 border-b border-[#1E2A40] overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#1E2A40] text-[#94A3B8]">
+            <tr className="border-b border-[#182235] text-[#94A3B8]">
               <th className="py-1.5 pr-2 font-semibold">Supply</th>
               <th className="py-1.5 px-2 font-semibold text-right">Wave 1</th>
               <th className="py-1.5 px-2 font-semibold text-right">Reserve</th>
               <th className="py-1.5 pl-2 font-semibold text-right">Stock / Need</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1A2538] tabular-nums">
+          <tbody className="divide-y divide-[#182235] font-mono-data">
             {stockRows.map((row) => (
               <tr key={row.label}>
-                <td className="py-1.5 pr-2 font-medium text-[#F1F5F9]">{row.label}</td>
-                <td className="py-1.5 px-2 text-right font-semibold text-[#60A5FA]">{row.allocated}</td>
-                <td className="py-1.5 px-2 text-right text-[#CBD5E1]">{row.remaining}</td>
-                <td className="py-1.5 pl-2 text-right text-[#CBD5E1]">
+                <td className="py-2 pr-2 font-sans font-medium text-[#F1F5F9]">{row.label}</td>
+                <td className="py-2 px-2 text-right font-semibold text-[#60A5FA]">{row.allocated}</td>
+                <td className="py-2 px-2 text-right text-[#CBD5E1]">{row.remaining}</td>
+                <td className="py-2 pl-2 text-right text-[#CBD5E1]">
                   {row.stock}/{row.demand}{' '}
                   {row.deficit > 0 && (
-                    <span className="text-[#FCD34D] font-medium">(-{row.deficit})</span>
+                    <span className="text-[#FBBF24] font-medium">(-{row.deficit})</span>
                   )}
                 </td>
               </tr>
@@ -194,7 +194,7 @@ export const DepotFleetPanel: React.FC<DepotFleetPanelProps> = ({ plan }) => {
       </div>
 
       {/* Vehicle Fleet Readiness */}
-      <div className="divide-y divide-[#1E2A40]">
+      <div className="divide-y divide-[#182235]">
         {VEHICLES_SEED.map((vehicle) => {
           const assigned = plan.deliveries.find((d) => d.vehicleId === vehicle.id);
           const runtime = plan.vehicleStatuses?.[vehicle.id];
@@ -204,18 +204,18 @@ export const DepotFleetPanel: React.FC<DepotFleetPanelProps> = ({ plan }) => {
           return (
             <div
               key={vehicle.id}
-              className={`px-4 py-2.5 flex items-center justify-between gap-3 text-xs ${
-                isDown ? 'bg-[#261116]' : 'bg-[#101726]'
+              className={`px-4 py-3 flex items-center justify-between gap-3 text-xs ${
+                isDown ? 'bg-[#221015]' : 'bg-[#0F1624]'
               }`}
             >
-              <div className="flex items-start gap-2 min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0">
                 {isDown ? (
                   <Wrench className="w-4 h-4 text-[#F87171] mt-0.5 shrink-0" aria-hidden="true" />
                 ) : (
                   <Truck className="w-4 h-4 text-[#60A5FA] mt-0.5 shrink-0" aria-hidden="true" />
                 )}
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#F1F5F9]">{vehicle.callSign}</div>
+                  <div className="font-semibold text-[#F8FAFC]">{vehicle.callSign}</div>
                   <div className={isDown ? 'text-[#FCA5A5]' : 'text-[#94A3B8]'}>
                     {isDown
                       ? runtime?.reason ?? 'Out of service — mechanical failure'
@@ -224,17 +224,17 @@ export const DepotFleetPanel: React.FC<DepotFleetPanelProps> = ({ plan }) => {
                 </div>
               </div>
 
-              <div className="text-right tabular-nums shrink-0">
-                <div className="font-semibold text-[#F1F5F9]">
+              <div className="text-right font-mono-data shrink-0">
+                <div className="font-semibold text-[#F8FAFC]">
                   {utilized}/{vehicle.capacityItems} cap
                 </div>
                 <div
-                  className={`font-semibold ${
+                  className={`font-sans font-semibold ${
                     isDown
                       ? 'text-[#FCA5A5]'
                       : assigned?.routeSafety === 'blocked'
-                        ? 'text-[#FCD34D]'
-                        : 'text-[#6EE7B7]'
+                        ? 'text-[#FBBF24]'
+                        : 'text-[#34D399]'
                   }`}
                 >
                   {isDown

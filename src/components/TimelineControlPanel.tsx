@@ -43,19 +43,19 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
   return (
     <section
       aria-label="Scenario timeline control panel"
-      className="bg-[#101726] border-t border-[#223049]"
+      className="bg-[#0F1624] border-t border-[#1E2A40]"
     >
-      <div className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-[#223049] bg-[#141D30]">
+      <div className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-[#1E2A40] bg-[#131C2E]">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-          <h2 className="text-xs font-semibold text-[#F1F5F9] uppercase tracking-wider whitespace-nowrap">
+          <h2 className="font-display text-xs font-semibold text-[#F8FAFC] tracking-tight whitespace-nowrap">
             Scenario Timeline
           </h2>
-          <span aria-hidden="true" className="text-[#334666]">·</span>
-          <span className="tabular-nums text-xs font-semibold text-[#60A5FA] whitespace-nowrap">
+          <span aria-hidden="true" className="text-[#334155]">·</span>
+          <span className="font-mono-data text-xs font-semibold text-[#60A5FA] whitespace-nowrap">
             {activeEvent.timeLabel} · {activeEvent.title}
           </span>
-          <span aria-hidden="true" className="hidden sm:inline text-[#334666]">·</span>
-          <span className="text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
+          <span aria-hidden="true" className="hidden sm:inline text-[#334155]">·</span>
+          <span className="text-xs text-[#94A3B8] font-mono-data whitespace-nowrap">
             Event {currentIndex + 1} / {TIMELINE_EVENTS.length}
           </span>
         </div>
@@ -74,7 +74,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
               value={currentIndex}
               onChange={(e) => onScrub(Number(e.target.value))}
               aria-valuetext={`${activeEvent.timeLabel}: ${activeEvent.title}`}
-              className="w-full h-1.5 bg-[#223049] rounded-sm appearance-none cursor-pointer accent-[#60A5FA]"
+              className="dispatch-range w-full cursor-pointer"
             />
           </div>
 
@@ -83,7 +83,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
             onClick={() => onScrub(Math.max(0, currentIndex - 1))}
             disabled={currentIndex === 0}
             aria-label="Previous timeline event"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] bg-[#0D1320] border border-[#2E4061] rounded-sm hover:bg-[#19253B] disabled:opacity-40 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] bg-[#0B111D] border border-[#2B3C59] rounded-md hover:bg-[#172236] disabled:opacity-40 transition-colors whitespace-nowrap"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
             Prev
@@ -92,7 +92,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0B101B] bg-[#E2E8F0] rounded-sm hover:bg-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#2563EB] rounded-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-[#3B82F6] transition-colors whitespace-nowrap"
           >
             {isPlaying ? (
               <>
@@ -112,7 +112,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
             onClick={() => onScrub(Math.min(maxIndex, currentIndex + 1))}
             disabled={currentIndex === maxIndex}
             aria-label="Next timeline event"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] bg-[#0D1320] border border-[#2E4061] rounded-sm hover:bg-[#19253B] disabled:opacity-40 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD5E1] bg-[#0B111D] border border-[#2B3C59] rounded-md hover:bg-[#172236] disabled:opacity-40 transition-colors whitespace-nowrap"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -121,7 +121,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
       </div>
 
       {/* Milestone Log Steps */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#223049]">
+      <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#1E2A40]">
         {TIMELINE_EVENTS.map((evt) => {
           const Icon = EVENT_ICONS[evt.category];
           const isActive = evt.index === currentIndex;
@@ -133,14 +133,20 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
               type="button"
               onClick={() => onScrub(evt.index)}
               aria-current={isActive ? 'step' : undefined}
-              className={`text-left px-3 py-2.5 transition-colors flex items-center gap-2 min-h-[44px] ${
+              className={`relative text-left px-3 py-2.5 transition-colors flex items-center gap-2 min-h-[46px] ${
                 isActive
-                  ? 'bg-[#172844] text-[#F1F5F9]'
+                  ? 'bg-[#162744] text-[#F8FAFC]'
                   : isPast
-                    ? 'bg-[#101726] text-[#CBD5E1] hover:bg-[#151E32]'
-                    : 'bg-[#0D1320] text-[#94A3B8] hover:bg-[#141D30]'
+                    ? 'bg-[#0F1624] text-[#CBD5E1] hover:bg-[#141E32]'
+                    : 'bg-[#0B111D] text-[#94A3B8] hover:bg-[#131C2E]'
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-0.5 bg-[#60A5FA]"
+                />
+              )}
               <Icon
                 className={`w-3.5 h-3.5 shrink-0 ${
                   isActive
@@ -156,7 +162,7 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <div className="tabular-nums text-[11px] text-[#94A3B8] leading-tight">
+                <div className="font-mono-data text-[11px] text-[#94A3B8] leading-tight">
                   {evt.timeLabel}
                 </div>
                 <div className="text-xs font-semibold truncate text-[#F1F5F9] leading-tight mt-0.5">
@@ -169,12 +175,12 @@ export const TimelineControlPanel: React.FC<TimelineControlPanelProps> = ({
       </div>
 
       {/* Event Summary & Weather Note */}
-      <div className="px-4 py-2.5 bg-[#141D30] border-t border-[#223049] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+      <div className="px-4 py-2.5 bg-[#131C2E] border-t border-[#1E2A40] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
         <p className="text-[#CBD5E1] leading-relaxed">
-          <span className="font-semibold text-[#F1F5F9]">{activeEvent.title}: </span>
+          <span className="font-semibold text-[#F8FAFC]">{activeEvent.title}: </span>
           {activeEvent.summary}
         </p>
-        <span className="tabular-nums text-xs text-[#94A3B8] sm:whitespace-nowrap sm:shrink-0">
+        <span className="font-mono-data text-xs text-[#94A3B8] sm:whitespace-nowrap sm:shrink-0">
           {activeEvent.weatherNote}
         </span>
       </div>
