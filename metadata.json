@@ -1,0 +1,6 @@
+{
+  "name": "Signal Loom",
+  "description": "Emergency response and supply chain coordination tool that tracks report source, age, and route uncertainty during flood relief.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
