@@ -7,7 +7,6 @@ import {
   MapPin,
   Maximize2,
   OctagonX,
-  PanelRightOpen,
   SearchCheck,
   X,
   ZoomIn,
@@ -27,16 +26,11 @@ interface TacticalMapProps {
   riverStage: string;
   selectedSegmentId: string | null;
   selectedShelterId: string | null;
-  highlightedLocationId?: string | null;
   onSelectSegment: (segmentId: string | null) => void;
   onSelectShelter: (shelterId: string | null) => void;
   onRequestGroundCheck: (segmentId: string) => void;
   onOpenReportModal: (segmentId: string) => void;
   activeCheckSegmentIds: Set<string>;
-  drawerOpen?: boolean;
-  alertCount?: number;
-  onOpenDrawer?: () => void;
-  stageMode?: boolean;
 }
 
 function getPolylinePoints(evalSeg: EvaluatedSegment): Array<{ x: number; y: number }> {
@@ -65,34 +59,29 @@ function getMidpoint(pts: Array<{ x: number; y: number }>): { x: number; y: numb
   };
 }
 
-function parseRiverFeet(riverStage: string): number {
-  const match = riverStage.match(/(\d+(?:\.\d+)?)\s*ft/i);
-  return match ? parseFloat(match[1]) : 14.8;
-}
-
 const SAFETY_STYLES: Record<
   SegmentSafety,
   { stroke: string; badgeBg: string; badgeBorder: string; text: string; label: string }
 > = {
   confirmed: {
-    stroke: '#22C55E',
-    badgeBg: '#0D261C',
-    badgeBorder: '#22C55E',
-    text: '#86EFAC',
+    stroke: '#10B981',
+    badgeBg: '#09182D',
+    badgeBorder: '#10B981',
+    text: '#6EE7B7',
     label: 'Confirmed',
   },
   uncertain: {
     stroke: '#F59E0B',
-    badgeBg: '#2A1F0B',
+    badgeBg: '#19140B',
     badgeBorder: '#F59E0B',
     text: '#FCD34D',
     label: 'Uncertain',
   },
   blocked: {
-    stroke: '#EF4444',
-    badgeBg: '#2C1116',
-    badgeBorder: '#EF4444',
-    text: '#FCA5A5',
+    stroke: '#F43F5E',
+    badgeBg: '#1F0D16',
+    badgeBorder: '#F43F5E',
+    text: '#FDA4AF',
     label: 'Blocked',
   },
 };
@@ -101,9 +90,9 @@ const URGENCY_LABEL: Record<
   Shelter['urgency'],
   { text: string; color: string; bg: string; stroke: string }
 > = {
-  urgent: { text: 'Urgent', color: '#FCA5A5', bg: '#3B151B', stroke: '#EF4444' },
-  high: { text: 'High', color: '#FCD34D', bg: '#33240B', stroke: '#F59E0B' },
-  moderate: { text: 'Moderate', color: '#7DD3FC', bg: '#0E2942', stroke: '#38BDF8' },
+  urgent: { text: 'Urgent', color: '#FDA4AF', bg: '#260E18', stroke: '#F43F5E' },
+  high: { text: 'High', color: '#FCD34D', bg: '#241809', stroke: '#F59E0B' },
+  moderate: { text: 'Moderate', color: '#7DD3FC', bg: '#0B1E36', stroke: '#38BDF8' },
 };
 
 export const TacticalMap: React.FC<TacticalMapProps> = ({
@@ -111,16 +100,11 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
   riverStage,
   selectedSegmentId,
   selectedShelterId,
-  highlightedLocationId,
   onSelectSegment,
   onSelectShelter,
   onRequestGroundCheck,
   onOpenReportModal,
   activeCheckSegmentIds,
-  drawerOpen = false,
-  alertCount = 0,
-  onOpenDrawer,
-  stageMode = true,
 }) => {
   const [showTextAlternative, setShowTextAlternative] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -129,11 +113,11 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
   const [layers, setLayers] = useState({
     floodZones: true,
     activeRoutes: true,
-    labels: true,
     vehicles: true,
+    labels: true,
   });
 
-  const handleZoomIn = () => setZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))));
+  const handleZoomIn = () => setZoom((z) => Math.min(2.0, Number((z + 0.25).toFixed(2))));
   const handleZoomOut = () => {
     setZoom((z) => {
       const next = Math.max(1, Number((z - 0.25).toFixed(2)));
@@ -162,70 +146,66 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
   const d1 = plan.deliveries[0];
   const d2 = plan.deliveries[1];
 
-  const riverFeet = parseRiverFeet(riverStage);
-  const surgeRatio = Math.max(0, Math.min(1, (riverFeet - 14.5) / 2.5));
-
   return (
     <section
       id="map-section"
-      aria-label="Live Eastbank Flood tactical map"
-      className={
-        stageMode
-          ? 'relative w-full h-full flex flex-col bg-[#070D19]'
-          : 'bg-[#111B2E] border border-[#24324D] rounded-xl overflow-hidden shadow-sm'
-      }
+      aria-label="Eastbank Flood operations map"
+      className="cmd-panel rounded-xl overflow-hidden"
     >
-      {/* Floating / Docked Layer & View Controls */}
-      <div
-        className={
-          stageMode
-            ? 'flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#0B1424]/88 backdrop-blur-md border-b border-[#20304C] z-10'
-            : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#24324D] bg-[#0F172A]'
-        }
-      >
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
-            <Layers className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-            <span>Map Layers:</span>
-          </span>
-          {(
-            [
-              { key: 'floodZones', label: 'Flood Zones' },
-              { key: 'activeRoutes', label: 'Active Routes' },
-              { key: 'labels', label: 'Crossings' },
-              { key: 'vehicles', label: 'Vehicles' },
-            ] as const
-          ).map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={layers[key]}
-              onClick={() => toggleLayer(key)}
-              className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
-                layers[key]
-                  ? 'bg-sky-500/15 border-sky-400/50 text-sky-200'
-                  : 'bg-[#0F172A] border-[#24324D] text-[#94A3B8] hover:text-[#F8FAFC]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+      {/* Map Header Toolbar */}
+      <div className="cmd-panel-header flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div>
+          <h2 className="font-display text-base font-semibold text-[#F8FAFC]">
+            Eastbank Flood Operations Map
+          </h2>
+          <p className="text-xs text-[#94A3B8]">
+            Select any crossing, road, or shelter to inspect report source, age, and route safety.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Layer Toggles */}
+          {!showTextAlternative && (
+            <div className="hidden sm:flex items-center gap-1 mr-1">
+              <Layers className="w-3.5 h-3.5 text-[#64748B] mr-0.5" aria-hidden="true" />
+              {(
+                [
+                  { key: 'floodZones', label: 'Floodplain' },
+                  { key: 'activeRoutes', label: 'Routes' },
+                  { key: 'vehicles', label: 'Vehicles' },
+                  { key: 'labels', label: 'Labels' },
+                ] as const
+              ).map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={layers[key]}
+                  onClick={() => toggleLayer(key)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                    layers[key]
+                      ? 'bg-[#22D3EE]/15 border-[#22D3EE]/45 text-[#67E8F9]'
+                      : 'bg-[#091224] border-[#1B2E52] text-[#94A3B8] hover:text-[#E2E8F0]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Zoom Controls */}
           {!showTextAlternative && (
             <div
               role="group"
-              aria-label="Map zoom and reset controls"
-              className="inline-flex items-center p-0.5 bg-[#070D19] rounded-lg border border-[#24324D]"
+              aria-label="Map zoom controls"
+              className="inline-flex items-center p-0.5 bg-[#081020] rounded-lg border border-[#1B2E52]"
             >
               <button
                 type="button"
                 onClick={handleZoomOut}
                 disabled={zoom <= 1}
                 aria-label="Zoom out map"
-                title="Zoom out"
-                className="p-1.5 rounded-md text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#182640] disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded text-[#CBD5E1] hover:bg-[#132240] hover:text-[#22D3EE] disabled:opacity-35 transition-colors"
               >
                 <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -235,10 +215,9 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
               <button
                 type="button"
                 onClick={handleZoomIn}
-                disabled={zoom >= 2.2}
+                disabled={zoom >= 2.0}
                 aria-label="Zoom in map"
-                title="Zoom in"
-                className="p-1.5 rounded-md text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#182640] disabled:opacity-40 transition-colors"
+                className="p-1.5 rounded text-[#CBD5E1] hover:bg-[#132240] hover:text-[#22D3EE] disabled:opacity-35 transition-colors"
               >
                 <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -247,8 +226,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                   type="button"
                   onClick={handleResetView}
                   aria-label="Reset map view"
-                  title="Reset view"
-                  className="p-1.5 rounded-md text-sky-300 hover:text-sky-200 hover:bg-[#182640] transition-colors"
+                  className="p-1.5 rounded text-[#22D3EE] hover:bg-[#132240] transition-colors"
                 >
                   <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -256,24 +234,25 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             </div>
           )}
 
-          <div className="inline-flex items-center p-0.5 bg-[#070D19] rounded-lg border border-[#24324D]">
+          {/* Map / Route Table Switch */}
+          <div className="inline-flex items-center p-0.5 bg-[#081020] rounded-lg border border-[#1B2E52]">
             <button
               type="button"
               onClick={() => setShowTextAlternative(false)}
               className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 !showTextAlternative
-                  ? 'bg-[#1E2E4A] text-[#F8FAFC]'
+                  ? 'bg-[#152645] text-[#F8FAFC] border border-[#22D3EE]/35'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
-              Tactical Map
+              Map
             </button>
             <button
               type="button"
               onClick={() => setShowTextAlternative(true)}
               className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 showTextAlternative
-                  ? 'bg-[#1E2E4A] text-[#F8FAFC]'
+                  ? 'bg-[#152645] text-[#F8FAFC] border border-[#22D3EE]/35'
                   : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
@@ -281,44 +260,33 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
               Route Table
             </button>
           </div>
-
-          {!drawerOpen && onOpenDrawer && (
-            <button
-              type="button"
-              onClick={onOpenDrawer}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-200 bg-amber-500/15 border border-amber-500/45 rounded-lg hover:bg-amber-500/25 transition-colors whitespace-nowrap shrink-0"
-            >
-              <PanelRightOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Alerts & Drafts ({alertCount})</span>
-            </button>
-          )}
         </div>
       </div>
 
       {showTextAlternative ? (
-        <div className="p-4 overflow-x-auto bg-[#0B1424] flex-1">
+        <div className="p-4 overflow-x-auto bg-[#081020]">
           <p className="text-xs text-[#94A3B8] mb-3">
-            Structured text alternative for all Eastbank Flood road segments, bridges, and active vehicle routes.
+            Structured route and road-condition table for all Eastbank Flood crossings and access roads.
           </p>
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#24324D] text-[#94A3B8]">
-                <th className="py-2 pr-3 font-medium">Segment</th>
-                <th className="py-2 pr-3 font-medium">Status</th>
-                <th className="py-2 pr-3 font-medium">Report Source & Age</th>
-                <th className="py-2 pr-3 font-medium text-right">Drive Time</th>
-                <th className="py-2 font-medium text-right">Action</th>
+              <tr className="border-b border-[#1B2E52] text-[#94A3B8]">
+                <th className="py-2 pr-3 font-semibold">Segment</th>
+                <th className="py-2 pr-3 font-semibold">Status</th>
+                <th className="py-2 pr-3 font-semibold">Report Source & Age</th>
+                <th className="py-2 pr-3 font-semibold text-right">Drive Time</th>
+                <th className="py-2 font-semibold text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E2B45]">
+            <tbody className="divide-y divide-[#132240]">
               {Object.values(plan.evaluatedSegments).map((ev) => {
                 const st = SAFETY_STYLES[ev.safety];
                 return (
-                  <tr key={ev.segment.id} className="hover:bg-[#162238] transition-colors">
+                  <tr key={ev.segment.id} className="hover:bg-[#0F1B33] transition-colors">
                     <td className="py-2.5 pr-3 font-medium text-[#F8FAFC]">
                       {ev.segment.name}
                       {activeRouteSegments.has(ev.segment.id) && (
-                        <span className="ml-2 text-xs font-normal text-sky-400">
+                        <span className="ml-2 text-xs font-normal text-[#22D3EE]">
                           (Active Route)
                         </span>
                       )}
@@ -341,7 +309,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectSegment(ev.segment.id)}
-                        className="text-sky-400 hover:underline font-medium whitespace-nowrap"
+                        className="text-[#22D3EE] hover:underline font-medium whitespace-nowrap"
                       >
                         Inspect
                       </button>
@@ -353,7 +321,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
           </table>
         </div>
       ) : (
-        <div className="relative flex-1 flex flex-col justify-between bg-[#070D19] overflow-hidden min-h-0">
+        <div className="bg-[#060D1C]">
           <div
             onPointerDown={(e) => {
               if (zoom <= 1) return;
@@ -362,8 +330,8 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             onPointerMove={(e) => {
               if (!dragOrigin.current || zoom <= 1) return;
               setPan({
-                x: Math.max(-240, Math.min(240, e.clientX - dragOrigin.current.x)),
-                y: Math.max(-160, Math.min(160, e.clientY - dragOrigin.current.y)),
+                x: Math.max(-220, Math.min(220, e.clientX - dragOrigin.current.x)),
+                y: Math.max(-140, Math.min(140, e.clientY - dragOrigin.current.y)),
               });
             }}
             onPointerUp={() => {
@@ -372,7 +340,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             onPointerLeave={() => {
               dragOrigin.current = null;
             }}
-            className={`relative flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2 overflow-hidden ${
+            className={`relative overflow-hidden ${
               zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
             }`}
           >
@@ -388,11 +356,11 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     }
                   : undefined
               }
-              className="w-full h-full object-contain block select-none transition-transform duration-150 ease-out"
+              className="w-full h-auto block select-none transition-transform duration-150 ease-out"
             >
-              <title id="map-svg-title">Eastbank Flood Tactical Operations Map</title>
+              <title id="map-svg-title">Eastbank Flood Operations Map</title>
               <desc id="map-svg-desc">
-                Dark tactical map showing Central Relief Depot on the Westbank, Eastbank River flood channel running north to south, North Span Bridge, South Mill Bridge, Eastbank Causeway Road, two vehicles, and three emergency shelters.
+                Operations map showing Central Relief Depot on the Westbank, Eastbank River channel, North Span Bridge, South Mill Bridge, Eastbank Causeway Road, two relief vehicles, and three emergency shelters.
               </desc>
 
               <defs>
@@ -400,7 +368,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                   <path
                     d="M 40 0 L 0 0 0 40"
                     fill="none"
-                    stroke="#132036"
+                    stroke="#11213D"
                     strokeWidth="0.9"
                   />
                 </pattern>
@@ -416,66 +384,47 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     y1="0"
                     x2="0"
                     y2="10"
-                    stroke="#38BDF8"
-                    strokeWidth="1.2"
-                    strokeOpacity="0.28"
+                    stroke="#22D3EE"
+                    strokeWidth="1.1"
+                    strokeOpacity="0.22"
                   />
                 </pattern>
-                <radialGradient id="flood-surge-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#0EA5E9" stopOpacity={0.34 + surgeRatio * 0.25} />
-                  <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
+                <linearGradient id="river-grad-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#0D3B5E" />
+                  <stop offset="50%" stopColor="#0A2B4B" />
+                  <stop offset="100%" stopColor="#0D3859" />
+                </linearGradient>
+                <radialGradient id="depot-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              {/* Terrain Base */}
-              <rect width="840" height="520" fill="#091120" rx="10" />
-              <rect width="840" height="520" fill="url(#map-grid-dark)" rx="10" />
+              {/* Deep Navy Cartographic Base */}
+              <rect width="840" height="520" fill="#060D1C" />
+              <rect width="840" height="520" fill="url(#map-grid-dark)" />
 
-              {/* Subtle Topographic Contours */}
+              {/* Subtle Topographic Elevation Contours */}
               <path
                 d="M 20 140 Q 160 155 180 265 Q 165 375 30 410"
                 fill="none"
-                stroke="#182742"
+                stroke="#15284A"
                 strokeWidth="1.5"
               />
               <path
                 d="M 620 180 Q 675 260 630 340 Q 750 385 830 330"
-                fill="#0D182C"
-                stroke="#1B2B47"
-                strokeWidth="1.2"
+                fill="#09152B"
+                stroke="#182D54"
+                strokeWidth="1.3"
               />
 
-              {/* Pulsing Floodplain Zones (toggled by Flood Zones layer) */}
+              {/* Floodplain Overflow Margin along Eastbank River */}
               {layers.floodZones && (
                 <g>
-                  <ellipse
-                    cx="405"
-                    cy="132"
-                    rx={62 + surgeRatio * 18}
-                    ry={54 + surgeRatio * 12}
-                    fill="url(#flood-surge-glow)"
-                    className="animate-flood-breathe"
-                  />
-                  <ellipse
-                    cx="405"
-                    cy="392"
-                    rx={58 + surgeRatio * 18}
-                    ry={56 + surgeRatio * 12}
-                    fill="url(#flood-surge-glow)"
-                    className="animate-flood-breathe"
-                  />
-                  <ellipse
-                    cx="575"
-                    cy="275"
-                    rx={55 + surgeRatio * 20}
-                    ry={45 + surgeRatio * 10}
-                    fill="url(#flood-surge-glow)"
-                    className="animate-flood-breathe"
-                  />
                   <path
                     d="M 358 0 C 378 120, 344 210, 360 315 C 376 410, 350 470, 362 520 L 456 520 C 446 465, 472 390, 454 300 C 436 205, 472 115, 452 0 Z"
-                    fill="#0E253D"
-                    fillOpacity={0.78 + surgeRatio * 0.18}
+                    fill="#0A203B"
+                    fillOpacity="0.72"
                   />
                   <path
                     d="M 358 0 C 378 120, 344 210, 360 315 C 376 410, 350 470, 362 520 L 456 520 C 446 465, 472 390, 454 300 C 436 205, 472 115, 452 0 Z"
@@ -487,27 +436,27 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
               {/* Main Eastbank River Channel */}
               <path
                 d="M 378 0 C 396 125, 364 215, 378 315 C 394 405, 372 470, 382 520 L 434 520 C 424 468, 448 395, 432 305 C 416 210, 446 120, 430 0 Z"
-                fill="#0C3556"
-                stroke="#0EA5E9"
+                fill="url(#river-grad-dark)"
+                stroke="#22D3EE"
+                strokeOpacity="0.5"
                 strokeWidth="1.5"
-                strokeOpacity="0.65"
               />
 
               {/* River Flow Direction Arrows */}
-              <g fill="none" stroke="#38BDF8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.8">
-                <path d="M 405 42 L 405 64 M 400 58 L 405 65 L 410 58" />
+              <g fill="none" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.72">
+                <path d="M 405 44 L 405 66 M 400 60 L 405 67 L 410 60" />
                 <path d="M 403 245 L 403 267 M 398 261 L 403 268 L 408 261" />
                 <path d="M 406 446 L 406 468 M 401 462 L 406 469 L 411 462" />
               </g>
 
               {/* Region Headers */}
-              <text x="34" y="34" fontSize="11" fontWeight="600" fill="#94A3B8" letterSpacing="0.06em">
+              <text x="34" y="32" fontSize="11" fontWeight="600" fill="#64748B" letterSpacing="0.06em">
                 WESTBANK · HIGH GROUND
               </text>
-              <text x="405" y="28" textAnchor="middle" fontSize="11" fontWeight="600" fill="#7DD3FC">
+              <text x="405" y="28" textAnchor="middle" fontSize="11" fontWeight="600" fill="#38BDF8">
                 EASTBANK RIVER ({riverStage.split('(')[0].trim().toUpperCase()})
               </text>
-              <text x="645" y="34" fontSize="11" fontWeight="600" fill="#94A3B8" letterSpacing="0.06em">
+              <text x="640" y="32" fontSize="11" fontWeight="600" fill="#64748B" letterSpacing="0.06em">
                 EASTBANK FLOOD ZONE
               </text>
 
@@ -517,7 +466,6 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                 const d = pointsToSvgPath(pts);
                 const mid = getMidpoint(pts);
                 const isSelected = selectedSegmentId === ev.segment.id;
-                const isHighlighted = highlightedLocationId === ev.segment.id;
                 const isD1 = d1Segments.has(ev.segment.id);
                 const isD2 = d2Segments.has(ev.segment.id);
                 const isOnActiveRoute = isD1 || isD2;
@@ -537,9 +485,9 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         onSelectSegment(ev.segment.id);
                       }
                     }}
-                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#22D3EE]"
                   >
-                    {/* Wide hit target */}
+                    {/* Wide interactive hit target */}
                     <path d={d} fill="none" stroke="transparent" strokeWidth="26" />
 
                     {/* Bridge Deck Platform Underlay */}
@@ -549,21 +497,21 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         y={pts[0].y - 14}
                         width={126}
                         height={28}
-                        rx={4}
-                        fill="#182640"
-                        stroke={isSelected ? '#38BDF8' : '#33486B'}
+                        rx={5}
+                        fill="#0C1930"
+                        stroke={isSelected ? '#22D3EE' : '#254270'}
                         strokeWidth={isSelected ? 2 : 1.2}
                       />
                     )}
 
-                    {/* Active Route Highlight Halo */}
+                    {/* Active Route Glow Halo */}
                     {layers.activeRoutes && isOnActiveRoute && ev.safety !== 'blocked' && (
                       <path
                         d={d}
                         fill="none"
-                        stroke={isD1 ? '#38BDF8' : '#22D3EE'}
+                        stroke="#22D3EE"
                         strokeWidth={13}
-                        strokeOpacity={0.22}
+                        strokeOpacity={0.16}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
@@ -574,9 +522,9 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       <path
                         d={d}
                         fill="none"
-                        stroke="#38BDF8"
-                        strokeWidth={11}
-                        strokeOpacity={0.35}
+                        stroke="#22D3EE"
+                        strokeWidth={12}
+                        strokeOpacity={0.28}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
@@ -586,8 +534,8 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     <path
                       d={d}
                       fill="none"
-                      stroke="#0A1220"
-                      strokeWidth={isBridge ? 8 : 7}
+                      stroke="#09152B"
+                      strokeWidth={isBridge ? 8.5 : 7.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -597,7 +545,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       d={d}
                       fill="none"
                       stroke={style.stroke}
-                      strokeWidth={isBridge ? 4.5 : 3.8}
+                      strokeWidth={isBridge ? 4.4 : 3.6}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       strokeDasharray={
@@ -609,41 +557,27 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       }
                     />
 
-                    {/* Animated Flowing Route Pulse Overlay */}
-                    {layers.activeRoutes && isOnActiveRoute && ev.safety !== 'blocked' && (
+                    {/* Animated Cyan Flow Stream on Active Non-Blocked Route */}
+                    {layers.activeRoutes && isOnActiveRoute && ev.safety === 'confirmed' && (
                       <path
                         d={d}
                         fill="none"
-                        stroke="#E0F2FE"
-                        strokeWidth={2.2}
+                        stroke="#67E8F9"
+                        strokeWidth={2}
                         strokeLinecap="round"
                         strokeDasharray="6 12"
-                        strokeOpacity={0.85}
                         className="animate-route-flow"
-                      />
-                    )}
-
-                    {/* Alert Highlight Beacon Ring */}
-                    {isHighlighted && (
-                      <circle
-                        cx={mid.x}
-                        cy={mid.y}
-                        r={22}
-                        fill="none"
-                        stroke={ev.safety === 'blocked' ? '#EF4444' : '#F59E0B'}
-                        strokeWidth={2.5}
-                        className="animate-map-beacon"
                       />
                     )}
 
                     {/* Blocked Crossbar */}
                     {ev.safety === 'blocked' && (
                       <g transform={`translate(${mid.x}, ${mid.y})`}>
-                        <circle r="13" fill="#2C1116" stroke="#EF4444" strokeWidth="2" />
+                        <circle r="12" fill="#280D18" stroke="#F43F5E" strokeWidth="2" />
                         <path
-                          d="M -5 -5 L 5 5 M 5 -5 L -5 5"
-                          stroke="#FCA5A5"
-                          strokeWidth="2.4"
+                          d="M -4.5 -4.5 L 4.5 4.5 M 4.5 -4.5 L -4.5 4.5"
+                          stroke="#FDA4AF"
+                          strokeWidth="2.2"
                           strokeLinecap="round"
                         />
                       </g>
@@ -652,12 +586,12 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     {/* Uncertain Clock Badge */}
                     {ev.safety === 'uncertain' && (
                       <g transform={`translate(${mid.x}, ${mid.y})`}>
-                        <circle r="12" fill="#2A1F0B" stroke="#F59E0B" strokeWidth="2" />
+                        <circle r="11" fill="#241809" stroke="#F59E0B" strokeWidth="2" />
                         <path
-                          d="M 0 -5 L 0 0 L 4 2"
+                          d="M 0 -4.5 L 0 0 L 3.5 2"
                           fill="none"
                           stroke="#FCD34D"
-                          strokeWidth="2"
+                          strokeWidth="1.9"
                           strokeLinecap="round"
                         />
                       </g>
@@ -666,11 +600,11 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     {/* Confirmed Check */}
                     {ev.safety === 'confirmed' && isBridge && (
                       <g transform={`translate(${mid.x}, ${mid.y})`}>
-                        <circle r="11" fill="#0D261C" stroke="#22C55E" strokeWidth="1.8" />
+                        <circle r="10.5" fill="#08241C" stroke="#10B981" strokeWidth="1.8" />
                         <path
-                          d="M -4 0 L -1 3 L 5 -3"
+                          d="M -4 0 L -1 3 L 4.5 -3"
                           fill="none"
-                          stroke="#86EFAC"
+                          stroke="#6EE7B7"
                           strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -690,9 +624,10 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                           y={-19}
                           width={ev.segment.id === 'road-causeway' ? 148 : 172}
                           height={36}
-                          rx={5}
+                          rx={6}
                           fill={style.badgeBg}
-                          stroke={isSelected ? '#38BDF8' : style.badgeBorder}
+                          stroke={isSelected ? '#22D3EE' : style.badgeBorder}
+                          strokeOpacity={isSelected ? 1 : 0.65}
                           strokeWidth={isSelected ? 1.8 : 1.1}
                         />
                         <text
@@ -752,72 +687,76 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     cx={node.x}
                     cy={node.y}
                     r={5}
-                    fill="#0F172A"
-                    stroke="#94A3B8"
+                    fill="#081021"
+                    stroke="#38BDF8"
                     strokeWidth={2}
                   />
                 );
               })}
 
-              {/* Central Relief Depot Node with Distinct Warehouse Icon */}
+              {/* Central Relief Depot Node */}
               <g transform={`translate(${DEPOT_SEED.x}, ${DEPOT_SEED.y})`}>
+                <circle r="38" fill="url(#depot-glow)" />
                 <rect
                   x={-22}
                   y={-22}
                   width={44}
                   height={44}
-                  rx={8}
-                  fill="#0284C7"
-                  stroke="#E0F2FE"
+                  rx={9}
+                  fill="#0D1D38"
+                  stroke="#22D3EE"
                   strokeWidth={2}
                 />
-                {/* Warehouse Roof + Crate Vector Icon */}
                 <path
                   d="M -11 -2 L 0 -11 L 11 -2 L 11 10 L -11 10 Z"
                   fill="none"
-                  stroke="#FFFFFF"
+                  stroke="#E2E8F0"
                   strokeWidth="1.8"
                   strokeLinejoin="round"
                 />
-                <rect x="-5" y="2" width="10" height="8" fill="#E0F2FE" fillOpacity="0.9" />
-                <rect x="-78" y="28" width="156" height="36" rx={5} fill="#111B2E" stroke="#33486B" />
-                <text x="0" y="43" textAnchor="middle" fontSize="11" fontWeight="600" fill="#F8FAFC">
-                  Central Relief Depot
-                </text>
-                <text x="0" y="57" textAnchor="middle" fontSize="10" fill="#94A3B8">
-                  80 Water · 28 Med · 85 Blkt
-                </text>
+                <rect x="-5" y="2" width="10" height="8" fill="#22D3EE" fillOpacity="0.85" />
+                {layers.labels && (
+                  <>
+                    <rect x="-78" y="28" width="156" height="36" rx={6} fill="#0A1428" stroke="#1E355E" />
+                    <text x="0" y="43" textAnchor="middle" fontSize="11" fontWeight="600" fill="#F8FAFC">
+                      Central Relief Depot
+                    </text>
+                    <text x="0" y="57" textAnchor="middle" fontSize="10" fill="#94A3B8">
+                      80 Water · 28 Med · 85 Blkt
+                    </text>
+                  </>
+                )}
               </g>
 
-              {/* Vehicle Staging Markers with Distinct Truck & Van SVG Icons */}
+              {/* Vehicle Staging Markers */}
               {layers.vehicles && (
                 <>
                   <g transform="translate(22, 132)">
                     <rect
                       x="0"
                       y="0"
-                      width="148"
+                      width="152"
                       height="38"
                       rx={6}
-                      fill={plan.vehicleStatuses?.v1?.operational === false ? '#2C1116' : '#111B2E'}
-                      stroke={plan.vehicleStatuses?.v1?.operational === false ? '#EF4444' : '#38BDF8'}
-                      strokeWidth={1.5}
+                      fill={plan.vehicleStatuses?.v1?.operational === false ? '#260E18' : '#0B1830'}
+                      stroke={plan.vehicleStatuses?.v1?.operational === false ? '#F43F5E' : '#22D3EE'}
+                      strokeOpacity={0.8}
+                      strokeWidth={1.3}
                     />
-                    {/* Heavy Truck SVG Icon */}
-                    <g transform="translate(10, 11)" fill="none" stroke="#7DD3FC" strokeWidth="1.5">
+                    <g transform="translate(10, 11)" fill="none" stroke="#22D3EE" strokeWidth="1.5">
                       <rect x="0" y="2" width="12" height="8" rx="1" />
                       <path d="M 12 4 L 16 4 L 18 7 L 18 10 L 12 10 Z" />
-                      <circle cx="4" cy="12" r="1.7" fill="#7DD3FC" />
-                      <circle cx="15" cy="12" r="1.7" fill="#7DD3FC" />
+                      <circle cx="4" cy="12" r="1.6" fill="#22D3EE" />
+                      <circle cx="15" cy="12" r="1.6" fill="#22D3EE" />
                     </g>
-                    <text x="34" y="15" fontSize="11" fontWeight="700" fill="#7DD3FC">
+                    <text x="34" y="15" fontSize="11" fontWeight="700" fill="#F8FAFC">
                       {VEHICLES_SEED[0].callSign.split(' ')[0]} · Heavy Truck
                     </text>
                     <text
                       x="34"
                       y="29"
                       fontSize="10"
-                      fill={plan.vehicleStatuses?.v1?.operational === false ? '#FCA5A5' : '#CBD5E1'}
+                      fill={plan.vehicleStatuses?.v1?.operational === false ? '#FDA4AF' : '#94A3B8'}
                     >
                       {plan.vehicleStatuses?.v1?.operational === false
                         ? 'Breakdown · Offline'
@@ -831,30 +770,30 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     <rect
                       x="0"
                       y="0"
-                      width="148"
+                      width="152"
                       height="38"
                       rx={6}
-                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#2C1116' : '#111B2E'}
-                      stroke={plan.vehicleStatuses?.v2?.operational === false ? '#EF4444' : '#22D3EE'}
-                      strokeWidth={1.5}
+                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#260E18' : '#0B1830'}
+                      stroke={plan.vehicleStatuses?.v2?.operational === false ? '#F43F5E' : '#14B8A6'}
+                      strokeOpacity={0.85}
+                      strokeWidth={1.3}
                     />
-                    {/* Sprinter Van SVG Icon */}
                     <g
                       transform="translate(10, 11)"
                       fill="none"
-                      stroke={plan.vehicleStatuses?.v2?.operational === false ? '#FCA5A5' : '#67E8F9'}
+                      stroke={plan.vehicleStatuses?.v2?.operational === false ? '#F43F5E' : '#14B8A6'}
                       strokeWidth="1.5"
                     >
                       <path d="M 0 3 L 12 3 L 17 7 L 17 10 L 0 10 Z" />
-                      <circle cx="4" cy="12" r="1.7" fill="currentColor" />
-                      <circle cx="13" cy="12" r="1.7" fill="currentColor" />
+                      <circle cx="4" cy="12" r="1.6" fill="currentColor" />
+                      <circle cx="13" cy="12" r="1.6" fill="currentColor" />
                     </g>
                     <text
                       x="34"
                       y="15"
                       fontSize="11"
                       fontWeight="700"
-                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#FCA5A5' : '#67E8F9'}
+                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#FDA4AF' : '#F8FAFC'}
                     >
                       {VEHICLES_SEED[1].callSign.split(' ')[0]} · Sprinter Van
                     </text>
@@ -862,7 +801,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       x="34"
                       y="29"
                       fontSize="10"
-                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#FCA5A5' : '#CBD5E1'}
+                      fill={plan.vehicleStatuses?.v2?.operational === false ? '#FDA4AF' : '#94A3B8'}
                     >
                       {plan.vehicleStatuses?.v2?.operational === false
                         ? 'Breakdown · Out of Service'
@@ -874,11 +813,10 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                 </>
               )}
 
-              {/* Three Shelters with Distinct Shelter + Medical Roof Glyph */}
+              {/* Three Shelters */}
               {SHELTERS_SEED.map((shelter) => {
                 const u = URGENCY_LABEL[shelter.urgency];
                 const isSelected = selectedShelterId === shelter.id;
-                const isHighlighted = highlightedLocationId === shelter.id;
                 return (
                   <g
                     key={shelter.id}
@@ -893,32 +831,22 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         onSelectShelter(shelter.id);
                       }
                     }}
-                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+                    className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#22D3EE]"
                   >
-                    {isHighlighted && (
-                      <circle
-                        r="26"
-                        fill="none"
-                        stroke={u.stroke}
-                        strokeWidth={2.5}
-                        className="animate-map-beacon"
-                      />
-                    )}
                     {isSelected && (
-                      <circle r="24" fill="#38BDF8" fillOpacity="0.22" />
+                      <circle r="25" fill="#22D3EE" fillOpacity="0.18" />
                     )}
                     <circle
                       r="17"
                       fill={u.bg}
-                      stroke={isSelected ? '#38BDF8' : u.stroke}
+                      stroke={isSelected ? '#22D3EE' : u.stroke}
                       strokeWidth={isSelected ? 2.5 : 2}
                     />
-                    {/* Shelter Roof + Count */}
                     <path
                       d="M -7 -5 L 0 -11 L 7 -5"
                       fill="none"
                       stroke={u.color}
-                      strokeWidth="1.5"
+                      strokeWidth="1.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -934,31 +862,35 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     </text>
 
                     {/* Shelter Label Card */}
-                    <rect
-                      x="-78"
-                      y="22"
-                      width="156"
-                      height="36"
-                      rx={5}
-                      fill="#111B2E"
-                      stroke={isSelected ? '#38BDF8' : '#33486B'}
-                      strokeWidth={isSelected ? 1.8 : 1}
-                    />
-                    <text x="0" y="37" textAnchor="middle" fontSize="11" fontWeight="600" fill="#F8FAFC">
-                      {shelter.name}
-                    </text>
-                    <text x="0" y="50" textAnchor="middle" fontSize="10" fontWeight="600" fill={u.color}>
-                      {u.text} · {shelter.evacuees} evacuees
-                    </text>
+                    {layers.labels && (
+                      <>
+                        <rect
+                          x="-78"
+                          y="22"
+                          width="156"
+                          height="36"
+                          rx={6}
+                          fill="#0A1428"
+                          stroke={isSelected ? '#22D3EE' : '#1E355E'}
+                          strokeWidth={isSelected ? 1.8 : 1.1}
+                        />
+                        <text x="0" y="37" textAnchor="middle" fontSize="11" fontWeight="600" fill="#F8FAFC">
+                          {shelter.name}
+                        </text>
+                        <text x="0" y="50" textAnchor="middle" fontSize="10" fontWeight="600" fill={u.color}>
+                          {u.text} · {shelter.evacuees} evacuees
+                        </text>
+                      </>
+                    )}
                   </g>
                 );
               })}
 
               {/* Scale Bar */}
               <g transform="translate(36, 478)">
-                <line x1="0" y1="14" x2="64" y2="14" stroke="#94A3B8" strokeWidth="1.5" />
-                <line x1="0" y1="10" x2="0" y2="18" stroke="#94A3B8" strokeWidth="1.5" />
-                <line x1="64" y1="10" x2="64" y2="18" stroke="#94A3B8" strokeWidth="1.5" />
+                <line x1="0" y1="14" x2="64" y2="14" stroke="#64748B" strokeWidth="1.5" />
+                <line x1="0" y1="10" x2="0" y2="18" stroke="#64748B" strokeWidth="1.5" />
+                <line x1="64" y1="10" x2="64" y2="18" stroke="#64748B" strokeWidth="1.5" />
                 <text x="32" y="8" textAnchor="middle" fontSize="10" fill="#94A3B8">
                   1 km
                 </text>
@@ -966,9 +898,37 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             </svg>
           </div>
 
-          {/* Compact Interactive Inspector Overlay (does not shrink map height on desktop) */}
+          {/* Map Legend Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-[#091326] border-t border-[#1B2E52] text-xs text-[#94A3B8]">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block w-5 h-1 bg-[#10B981] rounded-xs" aria-hidden="true" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
+                <span className="font-medium text-[#E2E8F0]">Confirmed Open</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block w-5 h-0 border-t-2 border-dashed border-[#F59E0B]"
+                  aria-hidden="true"
+                />
+                <Clock className="w-3.5 h-3.5 text-[#FCD34D]" aria-hidden="true" />
+                <span className="font-medium text-[#E2E8F0]">Stale / Uncertain</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block w-5 h-0 border-t-2 border-dotted border-[#F43F5E]"
+                  aria-hidden="true"
+                />
+                <OctagonX className="w-3.5 h-3.5 text-[#FDA4AF]" aria-hidden="true" />
+                <span className="font-medium text-[#E2E8F0]">Blocked</span>
+              </span>
+            </div>
+            <span>Numbers inside shelter markers show evacuees</span>
+          </div>
+
+          {/* Non-obstructing Map Selection Inspector */}
           {(selectedSegment || selectedShelter) && (
-            <div className="mx-3 mb-2 lg:mx-0 lg:mb-0 lg:absolute lg:bottom-11 lg:left-3 lg:max-w-xl z-20 px-3.5 py-2 rounded-xl border border-[#2C4166] bg-[#0F1B30]/94 backdrop-blur-md flex flex-wrap items-center justify-between gap-2.5 shadow-2xl">
+            <div className="px-4 py-3 border-t border-[#1B2E52] bg-[#0B162B] flex flex-wrap items-center justify-between gap-3">
               {selectedSegment ? (
                 <>
                   <div className="min-w-0 flex-1">
@@ -988,7 +948,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         {selectedSegment.segment.travelMinutes} min transit
                       </span>
                     </div>
-                    <p className="text-xs text-[#CBD5E1] mt-0.5">
+                    <p className="text-xs text-[#CBD5E1] mt-1">
                       Latest report: <strong className="text-[#F8FAFC]">{selectedSegment.latestReport.source}</strong>{' '}
                       ({formatAgeMinutes(selectedSegment.latestReport.ageMinutes)}) — {selectedSegment.latestReport.summary}
                     </p>
@@ -999,7 +959,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         type="button"
                         onClick={() => onRequestGroundCheck(selectedSegment.segment.id)}
                         disabled={activeCheckSegmentIds.has(selectedSegment.segment.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-60 transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-55 transition-colors whitespace-nowrap"
                       >
                         <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
                         {activeCheckSegmentIds.has(selectedSegment.segment.id)
@@ -1010,7 +970,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenReportModal(selectedSegment.segment.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#33486B] bg-[#182640] text-[#F8FAFC] hover:bg-[#1E2E4A] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#243D6B] bg-[#101E38] text-[#E2E8F0] hover:border-[#22D3EE]/50 hover:text-white transition-colors whitespace-nowrap"
                     >
                       Update report
                     </button>
@@ -1018,7 +978,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                       type="button"
                       onClick={() => onSelectSegment(null)}
                       aria-label="Close inspector"
-                      className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1E2E4A]"
+                      className="p-1.5 rounded-md text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#132240]"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -1028,7 +988,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 w-full">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-                      <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+                      <MapPin className="w-3.5 h-3.5 text-[#22D3EE] shrink-0" aria-hidden="true" />
                       <span className="font-semibold text-sm text-[#F8FAFC]">
                         {selectedShelter.name}
                       </span>
@@ -1039,18 +999,18 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                         {selectedShelter.evacuees} evacuees
                       </span>
                     </div>
-                    <p className="text-xs text-[#CBD5E1] mt-0.5">{selectedShelter.urgencyNote}</p>
+                    <p className="text-xs text-[#CBD5E1] mt-1">{selectedShelter.urgencyNote}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="text-xs font-mono-tabular text-[#F8FAFC]">
-                      Needs: {selectedShelter.needs.water}W · {selectedShelter.needs.medicalKits}M ·{' '}
-                      {selectedShelter.needs.blankets}B
+                    <div className="text-xs font-mono-tabular text-[#E2E8F0]">
+                      Needs: {selectedShelter.needs.water} Water · {selectedShelter.needs.medicalKits} Med Kits ·{' '}
+                      {selectedShelter.needs.blankets} Blankets
                     </div>
                     <button
                       type="button"
                       onClick={() => onSelectShelter(null)}
                       aria-label="Close shelter inspector"
-                      className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1E2E4A]"
+                      className="p-1.5 rounded-md text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#132240]"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -1059,36 +1019,6 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
               ) : null}
             </div>
           )}
-
-          {/* Map Legend & Attribution Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 bg-[#0B1424]/95 border-t border-[#20304C] text-xs text-[#94A3B8]">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block w-5 h-1 bg-emerald-500 rounded-xs" aria-hidden="true" />
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                <span className="font-medium text-[#F8FAFC]">Confirmed Open</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block w-5 h-0 border-t-2 border-dashed border-amber-400"
-                  aria-hidden="true"
-                />
-                <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                <span className="font-medium text-[#F8FAFC]">Stale / Uncertain</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block w-5 h-0 border-t-2 border-dotted border-red-400"
-                  aria-hidden="true"
-                />
-                <OctagonX className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
-                <span className="font-medium text-[#F8FAFC]">Blocked</span>
-              </span>
-            </div>
-            <span className="text-[11px] text-[#94A3B8]">
-              Eastbank Basin Simulation Grid · Schematic vector relief map · Numbers inside shelters show evacuees
-            </span>
-          </div>
         </div>
       )}
     </section>

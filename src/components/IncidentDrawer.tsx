@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
-  ClipboardList,
-  Clock,
-  FileWarning,
+  MapPin,
   OctagonX,
   SearchCheck,
+  ShieldAlert,
+  Truck,
+  Wrench,
   X,
 } from 'lucide-react';
 import { SHELTERS_SEED, VEHICLES_SEED } from '../data/eastbankSeed';
@@ -15,309 +15,318 @@ import { formatAgeMinutes } from '../engine/swarmPlanner';
 import {
   ApprovalState,
   ComputedPlan,
-  FieldReport,
-  GroundCheckTask,
+  PlanChangeAlert,
 } from '../types/logistics';
-import { EmergencyAlertsPanel } from './EmergencyAlertsPanel';
-import { EvidenceAndChecks } from './EvidenceAndChecks';
-import { UrgentSheltersPanel } from './ResourcesAndShelters';
 
 interface IncidentDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   plan: ComputedPlan;
-  reports: FieldReport[];
-  groundChecks: GroundCheckTask[];
+  changeAlert: PlanChangeAlert | null;
   approvals: Record<string, ApprovalState>;
-  selectedShelterId: string | null;
   activeCheckSegmentIds: Set<string>;
-  onSetApproval: (deliveryId: string, state: ApprovalState) => void;
   onSelectSegment: (segmentId: string) => void;
   onSelectShelter: (shelterId: string) => void;
   onRequestGroundCheck: (segmentId: string) => void;
-  onResolveGroundCheck: (taskId: string, outcome: 'passable' | 'blocked') => void;
-  onOpenReportModal: (segmentId?: string) => void;
-  onHighlightLocation?: (locationId: string) => void;
+  onSetApproval: (deliveryId: string, state: ApprovalState) => void;
 }
-
-type DrawerTab = 'alerts' | 'shelters' | 'evidence';
 
 export const IncidentDrawer: React.FC<IncidentDrawerProps> = ({
   isOpen,
   onClose,
   plan,
-  reports,
-  groundChecks,
+  changeAlert,
   approvals,
-  selectedShelterId,
   activeCheckSegmentIds,
-  onSetApproval,
   onSelectSegment,
   onSelectShelter,
   onRequestGroundCheck,
-  onResolveGroundCheck,
-  onOpenReportModal,
-  onHighlightLocation,
+  onSetApproval,
 }) => {
-  const [tab, setTab] = useState<DrawerTab>('alerts');
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
+  const flaggedSegments = Object.values(plan.evaluatedSegments).filter(
+    (ev) => ev.safety !== 'confirmed'
+  );
+
   return (
-    <aside
-      aria-label="Collapsible incident and dispatch drawer"
-      className="w-full lg:absolute lg:inset-y-0 lg:right-0 lg:w-[376px] xl:w-[400px] shrink-0 bg-[#0B1424]/95 backdrop-blur-md border-t lg:border-t-0 lg:border-l border-[#20304C] flex flex-col max-h-none lg:max-h-full overflow-hidden z-30 shadow-2xl"
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="incident-drawer-title"
     >
-      {/* Drawer Header & Segmented Tabs */}
-      <div className="px-3.5 py-2.5 border-b border-[#20304C] bg-[#0B1323]/95 flex items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex items-center p-0.5 bg-[#070D19] rounded-lg border border-[#24324D] overflow-x-auto">
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Close incident drawer"
+        onClick={onClose}
+        className="fixed inset-0 bg-[#020617]/70 backdrop-blur-xs transition-opacity"
+      />
+
+      {/* Slide-over Panel */}
+      <aside className="relative z-10 w-full max-w-md bg-[#081021] border-l border-[#1E355E] shadow-2xl flex flex-col h-full text-[#E2E8F0]">
+        <div className="px-5 py-4 border-b border-[#1B2E52] bg-[#0B152A] flex items-center justify-between gap-3">
+          <div>
+            <h2
+              id="incident-drawer-title"
+              className="font-display text-base font-bold text-[#F8FAFC]"
+            >
+              Incident Brief & Alerts
+            </h2>
+            <p className="text-xs text-[#94A3B8] mt-0.5">
+              Urgent hazards, verification flags, and pending draft orders
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => setTab('alerts')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-              tab === 'alerts'
-                ? 'bg-[#1E2E4A] text-[#F8FAFC]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
+            onClick={onClose}
+            aria-label="Close incident drawer"
+            className="p-2 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#132240] transition-colors"
           >
-            <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Alerts & Drafts</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('shelters')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-              tab === 'shelters'
-                ? 'bg-[#1E2E4A] text-[#F8FAFC]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Shelters</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('evidence')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-              tab === 'evidence'
-                ? 'bg-[#1E2E4A] text-[#F8FAFC]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            <FileWarning className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Evidence ({reports.filter((r) => !r.superseded).length})</span>
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Collapse incident drawer"
-          className="inline-flex p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#182640] transition-colors"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      {/* Scrollable Drawer Content */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
-        {tab === 'alerts' && (
-          <>
-            {/* Quick Human Draft Approval Queue */}
-            <section
-              aria-label="Wave 1 draft delivery approvals"
-              className="bg-[#111B2E] border border-[#24324D] rounded-xl overflow-hidden"
-            >
-              <div className="px-3.5 py-2.5 border-b border-[#24324D] bg-[#0F172A] flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#F8FAFC]">
-                  Wave 1 Draft Approvals
-                </h2>
-                <span className="text-[11px] font-medium text-sky-400">
-                  Human gate required
-                </span>
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+          {/* Active Re-plan Alert */}
+          {changeAlert && (
+            <section className="rounded-lg bg-amber-500/10 border border-amber-500/35 p-3.5 space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold text-amber-300">
+                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{changeAlert.title}</span>
               </div>
+              <p className="text-[#E2E8F0] leading-relaxed">
+                {changeAlert.revisedRecommendation}
+              </p>
+              {changeAlert.requiresGroundCheck && changeAlert.targetSegmentId && (
+                <button
+                  type="button"
+                  onClick={() => onRequestGroundCheck(changeAlert.targetSegmentId!)}
+                  disabled={activeCheckSegmentIds.has(changeAlert.targetSegmentId)}
+                  className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 font-semibold hover:bg-amber-500/30 disabled:opacity-55 transition-colors"
+                >
+                  <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  {activeCheckSegmentIds.has(changeAlert.targetSegmentId)
+                    ? 'Ground check queued'
+                    : 'Request ground check'}
+                </button>
+              )}
+            </section>
+          )}
 
-              <div className="divide-y divide-[#1E2B45]">
-                {plan.deliveries.map((delivery) => {
-                  const vehicle = VEHICLES_SEED.find((v) => v.id === delivery.vehicleId)!;
-                  const shelter = SHELTERS_SEED.find((s) => s.id === delivery.shelterId)!;
-                  const approvalState = approvals[delivery.id] ?? 'draft';
-                  const checkSegId = delivery.recommendedCheckSegmentId;
-                  const checkQueued = checkSegId ? activeCheckSegmentIds.has(checkSegId) : false;
+          {/* Flagged & Blocked Road Segments */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                Flagged & Blocked Crossings
+              </h3>
+              <span className="font-mono-tabular text-[#94A3B8]">
+                {flaggedSegments.length} active
+              </span>
+            </div>
 
+            {flaggedSegments.length === 0 ? (
+              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 flex items-center gap-2 text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>All Eastbank bridges and roads verified open.</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {flaggedSegments.map((ev) => {
+                  const isBlocked = ev.safety === 'blocked';
+                  const isQueued = activeCheckSegmentIds.has(ev.segment.id);
                   return (
-                    <div key={delivery.id} className="p-3 text-xs space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm text-[#F8FAFC] truncate">
-                            {shelter.name}
-                          </div>
-                          <div className="text-[#94A3B8] font-mono-tabular mt-0.5">
-                            P{delivery.priorityRank} · {vehicle.callSign} · {delivery.totalItems}/{vehicle.capacityItems} items
-                          </div>
-                        </div>
+                    <div
+                      key={ev.segment.id}
+                      className={`rounded-lg p-3 border ${
+                        isBlocked
+                          ? 'bg-rose-500/10 border-rose-500/30'
+                          : 'bg-amber-500/10 border-amber-500/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#F8FAFC]">
+                          {ev.segment.name}
+                        </span>
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold shrink-0 ${
-                            delivery.routeSafety === 'blocked'
-                              ? 'text-red-300 bg-red-500/15 border-red-500/40'
-                              : delivery.routeSafety === 'uncertain'
-                                ? 'text-amber-300 bg-amber-500/15 border-amber-500/40'
-                                : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40'
+                          className={`inline-flex items-center gap-1 font-semibold ${
+                            isBlocked ? 'text-rose-300' : 'text-amber-300'
                           }`}
                         >
-                          {delivery.routeSafety === 'blocked' ? (
-                            <OctagonX className="w-3 h-3" aria-hidden="true" />
-                          ) : delivery.routeSafety === 'uncertain' ? (
-                            <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                          {isBlocked ? (
+                            <OctagonX className="w-3.5 h-3.5" aria-hidden="true" />
                           ) : (
-                            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                           )}
-                          {delivery.routeSafety === 'blocked'
-                            ? 'Blocked'
-                            : delivery.routeSafety === 'uncertain'
-                              ? 'Uncertain'
-                              : 'Confirmed'}
+                          {isBlocked ? 'Blocked' : 'Uncertain'}
                         </span>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2 text-[#CBD5E1] bg-[#0B1323] border border-[#20304C] rounded-lg px-2.5 py-1.5">
-                        <span className="truncate">{delivery.routeLabel}</span>
-                        {delivery.routeSafety !== 'blocked' && (
-                          <span className="font-mono-tabular inline-flex items-center gap-1 shrink-0 text-[#F8FAFC]">
-                            <Clock className="w-3 h-3 text-[#94A3B8]" aria-hidden="true" />
-                            {delivery.etaMinutes}m
-                          </span>
-                        )}
-                      </div>
-
-                      {delivery.uncertainSegmentIds.length > 0 && (
+                      <p className="text-[#CBD5E1] mt-1 leading-relaxed">
+                        {ev.reason}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => {
-                            const segId = delivery.uncertainSegmentIds[0];
-                            onSelectSegment(segId);
-                            onHighlightLocation?.(segId);
+                            onSelectSegment(ev.segment.id);
+                            onClose();
                           }}
-                          className="text-amber-300 hover:underline text-left block"
+                          className="px-2.5 py-1 rounded bg-[#101C34] border border-[#1E355E] text-[#38BDF8] hover:border-[#22D3EE] transition-colors font-medium"
                         >
-                          Flagged:{' '}
-                          {plan.evaluatedSegments[delivery.uncertainSegmentIds[0]]?.segment.name} (
-                          {formatAgeMinutes(
-                            plan.evaluatedSegments[delivery.uncertainSegmentIds[0]]?.latestReport
-                              .ageMinutes ?? 0
-                          )}
-                          )
+                          Focus on map
                         </button>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        {delivery.requiresGroundCheck && checkSegId ? (
+                        {!isBlocked && (
                           <button
                             type="button"
-                            onClick={() => onRequestGroundCheck(checkSegId)}
-                            disabled={checkQueued}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-60 whitespace-nowrap"
+                            onClick={() => onRequestGroundCheck(ev.segment.id)}
+                            disabled={isQueued}
+                            className="px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200 hover:bg-amber-500/25 disabled:opacity-55 transition-colors font-medium"
                           >
-                            <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                            {checkQueued ? 'Check queued' : 'Ground check'}
+                            {isQueued ? 'Check queued' : 'Request ground check'}
                           </button>
-                        ) : (
-                          <span />
                         )}
-
-                        <div className="flex items-center gap-1.5">
-                          {approvalState === 'approved-local' ? (
-                            <>
-                              <span className="text-emerald-400 font-semibold">Approved</span>
-                              <button
-                                type="button"
-                                onClick={() => onSetApproval(delivery.id, 'draft')}
-                                className="px-2 py-1 rounded-md border border-[#33486B] bg-[#182640] text-[#CBD5E1] hover:text-[#F8FAFC]"
-                              >
-                                Revert
-                              </button>
-                            </>
-                          ) : approvalState === 'held' ? (
-                            <>
-                              <span className="text-amber-400 font-semibold">Held</span>
-                              <button
-                                type="button"
-                                onClick={() => onSetApproval(delivery.id, 'draft')}
-                                className="px-2 py-1 rounded-md border border-[#33486B] bg-[#182640] text-[#F8FAFC]"
-                              >
-                                Resume
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onSetApproval(delivery.id, 'held')}
-                                className="px-2.5 py-1 rounded-md border border-[#33486B] bg-[#182640] text-[#CBD5E1] hover:text-[#F8FAFC]"
-                              >
-                                Hold
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onSetApproval(delivery.id, 'approved-local')}
-                                disabled={delivery.routeSafety === 'blocked'}
-                                className="px-2.5 py-1 rounded-md font-semibold text-[#0B1220] bg-sky-400 hover:bg-sky-300 disabled:opacity-45"
-                              >
-                                Approve
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        <span className="font-mono-tabular text-[#94A3B8] ml-auto">
+                          {formatAgeMinutes(ev.latestReport.ageMinutes)}
+                        </span>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </section>
+            )}
+          </section>
 
-            {/* Live Emergency Alerts Timeline */}
-            <EmergencyAlertsPanel
-              plan={plan}
-              onSelectSegment={(segId) => {
-                onSelectSegment(segId);
-                onHighlightLocation?.(segId);
-              }}
-              onSelectShelter={(shelterId) => {
-                onSelectShelter(shelterId);
-                onHighlightLocation?.(shelterId);
-              }}
-              onRequestGroundCheck={onRequestGroundCheck}
-              activeCheckSegmentIds={activeCheckSegmentIds}
-            />
-          </>
-        )}
+          {/* Pending Delivery Approvals */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+                Wave 1 Dispatch Queue
+              </h3>
+              <span className="text-[#22D3EE] font-medium inline-flex items-center gap-1">
+                <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                Drafts
+              </span>
+            </div>
 
-        {tab === 'shelters' && (
-          <UrgentSheltersPanel
-            plan={plan}
-            selectedShelterId={selectedShelterId}
-            onSelectShelter={(id) => {
-              onSelectShelter(id);
-              onHighlightLocation?.(id);
-            }}
-          />
-        )}
+            <div className="space-y-2">
+              {plan.deliveries.map((d) => {
+                const vehicle = VEHICLES_SEED.find((v) => v.id === d.vehicleId)!;
+                const shelter = SHELTERS_SEED.find((s) => s.id === d.shelterId)!;
+                const state = approvals[d.id] ?? 'draft';
+                const isDown = Boolean(d.vehicleUnavailableReason);
 
-        {tab === 'evidence' && (
-          <EvidenceAndChecks
-            reports={reports}
-            plan={plan}
-            groundChecks={groundChecks}
-            onSelectSegment={(segId) => {
-              onSelectSegment(segId);
-              onHighlightLocation?.(segId);
-            }}
-            onRequestGroundCheck={onRequestGroundCheck}
-            onResolveGroundCheck={onResolveGroundCheck}
-            onOpenReportModal={onOpenReportModal}
-          />
-        )}
-      </div>
-    </aside>
+                return (
+                  <div
+                    key={d.id}
+                    className="rounded-lg bg-[#0D182E] border border-[#1B2E52] p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-semibold text-[#F8FAFC] flex items-center gap-1.5">
+                        {isDown ? (
+                          <Wrench className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                        ) : (
+                          <Truck className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                        )}
+                        <span>
+                          {vehicle.callSign} → {shelter.name}
+                        </span>
+                      </div>
+                      <span
+                        className={`font-semibold ${
+                          state === 'approved-local'
+                            ? 'text-emerald-300'
+                            : state === 'held'
+                              ? 'text-amber-300'
+                              : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        {state === 'approved-local'
+                          ? 'Approved'
+                          : state === 'held'
+                            ? 'Held'
+                            : 'Pending'}
+                      </span>
+                    </div>
+
+                    <div className="text-[#94A3B8] font-mono-tabular">
+                      {d.routeLabel}
+                      {d.routeSafety !== 'blocked' && ` · ${d.etaMinutes} min`}
+                    </div>
+
+                    {state === 'draft' && d.routeSafety !== 'blocked' && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onSetApproval(d.id, 'approved-local')}
+                          className="px-2.5 py-1 rounded bg-[#14B8A6] text-[#04121E] font-semibold hover:bg-[#2DD4BF] transition-colors"
+                        >
+                          Approve draft
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSetApproval(d.id, 'held')}
+                          className="px-2.5 py-1 rounded bg-[#101C34] border border-[#1E355E] text-[#CBD5E1] hover:text-white transition-colors"
+                        >
+                          Hold
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Shelter Priority List */}
+          <section className="space-y-2.5">
+            <h3 className="font-display text-sm font-semibold text-[#F8FAFC]">
+              Shelter Triage
+            </h3>
+            <div className="space-y-2">
+              {SHELTERS_SEED.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectShelter(s.id);
+                    onClose();
+                  }}
+                  className="w-full text-left rounded-lg bg-[#0D182E] border border-[#1B2E52] hover:border-[#22D3EE]/50 p-3 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#F8FAFC] inline-flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                      {s.name}
+                    </span>
+                    <span
+                      className={`font-semibold capitalize ${
+                        s.urgency === 'urgent'
+                          ? 'text-rose-300'
+                          : s.urgency === 'high'
+                            ? 'text-amber-300'
+                            : 'text-sky-300'
+                      }`}
+                    >
+                      {s.urgency}
+                    </span>
+                  </div>
+                  <p className="text-[#94A3B8] mt-1">{s.urgencyNote}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
   );
 };

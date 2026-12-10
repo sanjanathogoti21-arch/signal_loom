@@ -1,48 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   AlertTriangle,
   Building2,
-  Clock,
-  ClipboardList,
   Package,
+  SearchCheck,
+  ShieldCheck,
   Truck,
 } from 'lucide-react';
-import { animate } from 'motion/react';
+import { motion } from 'motion/react';
 import { DEPOT_SEED, SHELTERS_SEED, VEHICLES_SEED } from '../data/eastbankSeed';
-import { ComputedPlan } from '../types/logistics';
+import { formatAgeMinutes } from '../engine/swarmPlanner';
+import { ApprovalState, ComputedPlan } from '../types/logistics';
 
 interface OverviewMetricsProps {
   plan: ComputedPlan;
-  variant?: 'dock' | 'grid';
+  approvals?: Record<string, ApprovalState>;
+  onInspectSegment?: (segmentId: string) => void;
+  onRequestGroundCheck?: (segmentId: string) => void;
+  activeCheckSegmentIds?: Set<string>;
 }
-
-const AnimatedNumber: React.FC<{ value: number; suffix?: string }> = ({
-  value,
-  suffix = '',
-}) => {
-  const [display, setDisplay] = useState(value);
-
-  useEffect(() => {
-    const controls = animate(display, value, {
-      duration: 0.45,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
-    });
-    return () => controls.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  return (
-    <span className="font-mono-tabular">
-      {display}
-      {suffix}
-    </span>
-  );
-};
 
 export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({
   plan,
-  variant = 'dock',
+  approvals = {},
+  onInspectSegment,
+  onRequestGroundCheck,
+  activeCheckSegmentIds,
 }) => {
   const totalNeeds = SHELTERS_SEED.reduce(
     (acc, s) => ({
@@ -61,16 +44,6 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({
   const operationalVehicles = VEHICLES_SEED.filter(
     (v) => plan.vehicleStatuses?.[v.id]?.operational !== false
   ).length;
-  const activeDeliveries = plan.deliveries.filter(
-    (d) => !d.vehicleUnavailableReason && d.routeSafety !== 'blocked'
-  );
-  const avgEta =
-    activeDeliveries.length > 0
-      ? Math.round(
-          activeDeliveries.reduce((sum, d) => sum + d.etaMinutes, 0) /
-            activeDeliveries.length
-        )
-      : 0;
 
   const totalDepotItems =
     DEPOT_SEED.stock.water + DEPOT_SEED.stock.medicalKits + DEPOT_SEED.stock.blankets;
@@ -79,172 +52,218 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({
     plan.remainingDepotStock.medicalKits +
     plan.remainingDepotStock.blankets;
 
-  const urgentCount = SHELTERS_SEED.filter((s) => s.urgency === 'urgent').length;
   const totalEvacuees = SHELTERS_SEED.reduce((sum, s) => sum + s.evacuees, 0);
-  const openOrdersCount = plan.deliveries.length + plan.deferredShelters.length;
+  const urgentCount = SHELTERS_SEED.filter((s) => s.urgency === 'urgent').length;
 
-  const cards = [
-    {
-      label: 'Open Relief Orders',
-      numValue: openOrdersCount,
-      suffix: '',
-      totalSuffix: '',
-      sub: `${plan.deliveries.length} Wave 1 · ${plan.deferredShelters.length} Wave 2`,
-      status: plan.hasUncertainActiveRoute ? '1 route uncertain' : 'Drafts active',
-      tone: plan.hasUncertainActiveRoute ? 'text-amber-400' : 'text-sky-400',
-      Icon: ClipboardList,
-    },
-    {
-      label: 'Vehicles Staged / Route',
-      numValue: operationalVehicles,
-      suffix: `/${VEHICLES_SEED.length}`,
-      totalSuffix: '',
-      sub:
-        operationalVehicles < VEHICLES_SEED.length
-          ? 'V-2 mechanical breakdown'
-          : 'V-1 & V-2 operational',
-      status:
-        operationalVehicles < VEHICLES_SEED.length ? 'Capacity reduced' : 'Fleet ready',
-      tone:
-        operationalVehicles < VEHICLES_SEED.length ? 'text-red-400' : 'text-emerald-400',
-      Icon: Truck,
-    },
-    {
-      label: 'Average Delivery ETA',
-      numValue: avgEta,
-      suffix: avgEta > 0 ? ' min' : '',
-      totalSuffix: avgEta === 0 ? 'Paused' : '',
-      sub:
-        plan.deliveries[0]?.etaMinutes > plan.deliveries[0]?.baselineEtaMinutes
-          ? `Includes +${plan.deliveries[0].etaMinutes - plan.deliveries[0].baselineEtaMinutes}m detour`
-          : 'Baseline river crossings',
-      status:
-        plan.deliveries[0]?.routeSafety === 'blocked'
-          ? 'Blocked route'
-          : plan.deliveries[0]?.etaMinutes > 12
-            ? 'Detour delay'
-            : 'Nominal transit',
-      tone:
-        plan.deliveries[0]?.routeSafety === 'blocked'
-          ? 'text-red-400'
-          : plan.deliveries[0]?.etaMinutes > 12
-            ? 'text-amber-400'
-            : 'text-sky-400',
-      Icon: Clock,
-    },
-    {
-      label: 'Supply Shortages',
-      numValue: totalShortageItems,
-      suffix: ' items',
-      totalSuffix: '',
-      sub: `${waterDeficit}W · ${medDeficit}M · ${blanketDeficit}B deficit`,
-      status: 'Depot rationed to Wave 1',
-      tone: 'text-orange-400',
-      Icon: AlertTriangle,
-    },
-    {
-      label: 'Active Shelters',
-      numValue: SHELTERS_SEED.length,
-      suffix: '',
-      totalSuffix: '',
-      sub: `${totalEvacuees} evacuees · ${urgentCount} urgent`,
-      status: 'St. Jude #1 priority',
-      tone: 'text-red-400',
-      Icon: Building2,
-    },
-    {
-      label: 'Depot Inventory',
-      numValue: remainingDepotItems,
-      suffix: `/${totalDepotItems}`,
-      totalSuffix: '',
-      sub: `${plan.remainingDepotStock.water}W · ${plan.remainingDepotStock.medicalKits}M · ${plan.remainingDepotStock.blankets}B left`,
-      status: 'After Wave 1 draft',
-      tone: 'text-cyan-400',
-      Icon: Package,
-    },
-  ];
+  const pendingApprovals = plan.deliveries.filter(
+    (d) => (approvals[d.id] ?? 'draft') === 'draft' && d.routeSafety !== 'blocked'
+  ).length;
+  const approvedLocal = plan.deliveries.filter(
+    (d) => approvals[d.id] === 'approved-local'
+  ).length;
 
-  if (variant === 'dock') {
-    return (
-      <section
-        id="overview-section"
-        aria-label="Floating emergency KPI dock"
-        className="bg-[#0B1424]/85 backdrop-blur-md border border-[#243554]/90 rounded-xl shadow-2xl overflow-hidden"
-      >
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 divide-x divide-y xl:divide-y-0 divide-[#1E2E4A]">
-          {cards.map((card) => {
-            const Icon = card.Icon;
-            return (
-              <div
-                key={card.label}
-                className="px-2.5 py-1.5 flex flex-col justify-between min-w-0 hover:bg-[#132038]/60 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-medium text-[#94A3B8] truncate">
-                    {card.label}
-                  </span>
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${card.tone}`} aria-hidden="true" />
-                </div>
-                <div className="mt-0.5 flex items-baseline justify-between gap-2">
-                  <span className="font-display text-base sm:text-lg font-bold text-[#F8FAFC] leading-none">
-                    {card.totalSuffix ? (
-                      card.totalSuffix
-                    ) : (
-                      <AnimatedNumber value={card.numValue} suffix={card.suffix} />
-                    )}
-                  </span>
-                  <span className={`text-[11px] font-semibold truncate ${card.tone}`}>
-                    {card.status}
-                  </span>
-                </div>
-                <div className="text-[10.5px] text-[#CBD5E1] mt-0.5 font-mono-tabular truncate">
-                  {card.sub}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    );
-  }
+  const uncertainSegments = Object.values(plan.evaluatedSegments).filter(
+    (ev) => ev.safety === 'uncertain'
+  );
+  const activeUncertainSeg = plan.uncertainActiveSegmentIds[0]
+    ? plan.evaluatedSegments[plan.uncertainActiveSegmentIds[0]]
+    : uncertainSegments[0];
+
+  const isCheckQueued = activeUncertainSeg
+    ? activeCheckSegmentIds?.has(activeUncertainSeg.segment.id) ?? false
+    : false;
+
+  const allocationPct = Math.round(
+    ((totalDepotItems - remainingDepotItems) / totalDepotItems) * 100
+  );
 
   return (
-    <section id="overview-section" aria-label="Emergency overview metrics">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        {cards.map((card) => {
-          const Icon = card.Icon;
-          return (
-            <div
-              key={card.label}
-              className="bg-[#111B2E] border border-[#24324D] rounded-xl p-4 shadow-sm hover:border-[#354B73] transition-colors flex flex-col justify-between"
+    <section
+      id="overview-section"
+      aria-label="Operational summary"
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
+    >
+      {/* 1. Urgent Requests */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="cmd-panel rounded-xl px-4 py-3.5 flex flex-col justify-between hover:border-[#2A497D] transition-colors relative overflow-hidden"
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-rose-500/80 via-rose-400/50 to-transparent" />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#94A3B8]">Urgent Requests</span>
+          <span className="w-7 h-7 rounded-lg bg-rose-500/12 border border-rose-500/30 flex items-center justify-center shrink-0">
+            <Building2 className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="font-display text-2xl font-bold text-[#F8FAFC] font-mono-tabular">
+            {SHELTERS_SEED.length} shelters
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 whitespace-nowrap">
+            <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+            {urgentCount} Urgent · St. Jude #1
+          </span>
+        </div>
+        <p className="text-xs text-[#94A3B8] mt-1.5 font-mono-tabular">
+          {totalEvacuees} evacuees · {plan.deliveries.length} Wave 1 · {plan.deferredShelters.length} Wave 2
+        </p>
+      </motion.div>
+
+      {/* 2. Available Vehicles & Dispatch Queue */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: 0.04 }}
+        className="cmd-panel rounded-xl px-4 py-3.5 flex flex-col justify-between hover:border-[#2A497D] transition-colors relative overflow-hidden"
+      >
+        <div
+          className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${
+            operationalVehicles < VEHICLES_SEED.length
+              ? 'from-rose-500/80 via-amber-400/50 to-transparent'
+              : 'from-[#22D3EE]/80 via-[#14B8A6]/50 to-transparent'
+          }`}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#94A3B8]">Available Vehicles</span>
+          <span
+            className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${
+              operationalVehicles < VEHICLES_SEED.length
+                ? 'bg-rose-500/12 border-rose-500/30 text-rose-300'
+                : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="font-display text-2xl font-bold text-[#F8FAFC] font-mono-tabular">
+            {operationalVehicles}/{VEHICLES_SEED.length} ready
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
+              operationalVehicles < VEHICLES_SEED.length
+                ? 'text-rose-300'
+                : 'text-emerald-300'
+            }`}
+          >
+            <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+            {operationalVehicles < VEHICLES_SEED.length
+              ? 'V-2 breakdown'
+              : `${approvedLocal} approved · ${pendingApprovals} pending`}
+          </span>
+        </div>
+        <p className="text-xs text-[#94A3B8] mt-1.5">
+          {operationalVehicles < VEHICLES_SEED.length
+            ? 'V-1 Utility Truck active (85 cap)'
+            : 'V-1 Truck (85 cap) · V-2 Van (55 cap)'}
+        </p>
+      </motion.div>
+
+      {/* 3. Supply Status */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: 0.08 }}
+        className="cmd-panel rounded-xl px-4 py-3.5 flex flex-col justify-between hover:border-[#2A497D] transition-colors relative overflow-hidden"
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#14B8A6]/80 via-[#22D3EE]/50 to-transparent" />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#94A3B8]">Supply Status</span>
+          <span className="w-7 h-7 rounded-lg bg-amber-500/12 border border-amber-500/30 flex items-center justify-center shrink-0">
+            <Package className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="font-display text-2xl font-bold text-[#F8FAFC] font-mono-tabular">
+            {remainingDepotItems}/{totalDepotItems} left
+          </span>
+          <span className="text-xs font-semibold text-amber-300 whitespace-nowrap font-mono-tabular">
+            {totalShortageItems} item deficit ({allocationPct}% staged)
+          </span>
+        </div>
+        <p className="text-xs text-[#94A3B8] mt-1.5 font-mono-tabular">
+          Reserve: {plan.remainingDepotStock.water}W · {plan.remainingDepotStock.medicalKits}M ·{' '}
+          {plan.remainingDepotStock.blankets}B
+        </p>
+      </motion.div>
+
+      {/* 4. Reports Needing Verification */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: 0.12 }}
+        className="cmd-panel rounded-xl px-4 py-3.5 flex flex-col justify-between hover:border-[#2A497D] transition-colors relative overflow-hidden"
+      >
+        <div
+          className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${
+            uncertainSegments.length > 0
+              ? 'from-amber-400/80 via-amber-500/40 to-transparent'
+              : 'from-emerald-400/80 via-teal-400/40 to-transparent'
+          }`}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#94A3B8]">
+            Reports Needing Verification
+          </span>
+          <span
+            className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${
+              uncertainSegments.length > 0
+                ? 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+            }`}
+          >
+            {uncertainSegments.length > 0 ? (
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="font-display text-2xl font-bold text-[#F8FAFC] font-mono-tabular">
+            {uncertainSegments.length} flagged
+          </span>
+          {activeUncertainSeg ? (
+            <button
+              type="button"
+              onClick={() => onInspectSegment?.(activeUncertainSeg.segment.id)}
+              className="text-xs font-semibold text-amber-300 hover:text-amber-200 hover:underline truncate max-w-[170px]"
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-medium text-[#94A3B8]">
-                  {card.label}
-                </span>
-                <Icon className={`w-4 h-4 shrink-0 ${card.tone}`} aria-hidden="true" />
-              </div>
+              {activeUncertainSeg.segment.name}
+            </button>
+          ) : (
+            <span className="text-xs font-semibold text-emerald-300 whitespace-nowrap">
+              Active routes verified
+            </span>
+          )}
+        </div>
 
-              <div className="mt-2.5">
-                <div className="font-display text-2xl font-bold text-[#F8FAFC] font-mono-tabular tracking-tight">
-                  {card.totalSuffix ? (
-                    card.totalSuffix
-                  ) : (
-                    <AnimatedNumber value={card.numValue} suffix={card.suffix} />
-                  )}
-                </div>
-                <div className="text-xs text-[#CBD5E1] mt-1 font-mono-tabular">
-                  {card.sub}
-                </div>
-              </div>
-
-              <div className={`mt-2.5 pt-2 border-t border-[#1E2B45] text-xs font-semibold ${card.tone}`}>
-                {card.status}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[#94A3B8]">
+          {activeUncertainSeg ? (
+            <>
+              <span className="truncate font-mono-tabular">
+                {activeUncertainSeg.latestReport.source} ·{' '}
+                {formatAgeMinutes(activeUncertainSeg.latestReport.ageMinutes)}
+              </span>
+              {onRequestGroundCheck && plan.hasUncertainActiveRoute && (
+                <button
+                  type="button"
+                  onClick={() => onRequestGroundCheck(activeUncertainSeg.segment.id)}
+                  disabled={isCheckQueued}
+                  className="text-xs font-semibold text-[#22D3EE] hover:text-[#67E8F9] hover:underline disabled:text-[#64748B] disabled:no-underline whitespace-nowrap shrink-0"
+                >
+                  {isCheckQueued ? 'Queued' : 'Request check'}
+                </button>
+              )}
+            </>
+          ) : (
+            <span>No stale or unverified active crossings</span>
+          )}
+        </div>
+      </motion.div>
     </section>
   );
 };

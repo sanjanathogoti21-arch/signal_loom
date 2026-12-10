@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  CloudRain,
+  OctagonX,
+  Plus,
+  RotateCcw,
+  SearchCheck,
+  X,
+} from 'lucide-react';
 import { AgentSwarmSection } from './components/AgentSwarmSection';
 import { DraftPlanPanel } from './components/DraftPlanPanel';
 import { EvidenceAndChecks } from './components/EvidenceAndChecks';
 import { IncidentDrawer } from './components/IncidentDrawer';
-import { MissionFlowPanel } from './components/MissionFlowPanel';
 import { OverviewMetrics } from './components/OverviewMetrics';
 import { ReportModal } from './components/ReportModal';
 import {
@@ -15,12 +24,11 @@ import { SidebarNav, WorkspaceView } from './components/SidebarNav';
 import { SupplyFlowChart } from './components/SupplyFlowChart';
 import { TacticalMap } from './components/TacticalMap';
 import { TimelineControlPanel } from './components/TimelineControlPanel';
-import { ToastOverlay } from './components/ToastOverlay';
-import { TopStatusRibbon } from './components/TopStatusRibbon';
 import {
   DEFAULT_SCENARIO_CONTEXT,
   INITIAL_REPORTS_SEED,
   NORTH_BRIDGE_BLOCKED_PRESET,
+  SCENARIO_META,
   TIMELINE_EVENTS,
 } from './data/eastbankSeed';
 import {
@@ -40,8 +48,10 @@ import {
 } from './types/logistics';
 
 export default function App() {
-  const [activeView, setActiveView] = useState<WorkspaceView>('situation-room');
+  const [activeView, setActiveView] = useState<WorkspaceView>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+
   const [timelineIndex, setTimelineIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [scenarioContext, setScenarioContext] = useState<ScenarioContext>(
@@ -56,8 +66,6 @@ export default function App() {
   const [approvals, setApprovals] = useState<Record<string, ApprovalState>>({});
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
   const [selectedShelterId, setSelectedShelterId] = useState<string | null>(null);
-  const [highlightedLocationId, setHighlightedLocationId] = useState<string | null>(null);
-  const [pulseKey, setPulseKey] = useState<number>(0);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [modalSegmentId, setModalSegmentId] = useState<string | undefined>(
     undefined
@@ -80,6 +88,22 @@ export default function App() {
           .map((g) => g.segmentId)
       ),
     [groundChecks]
+  );
+
+  const flaggedCount = useMemo(
+    () =>
+      Object.values(plan.evaluatedSegments).filter(
+        (ev) => ev.safety !== 'confirmed'
+      ).length,
+    [plan]
+  );
+
+  const pendingApprovalCount = useMemo(
+    () =>
+      plan.deliveries.filter(
+        (d) => (approvals[d.id] ?? 'draft') === 'draft' && d.routeSafety !== 'blocked'
+      ).length,
+    [plan, approvals]
   );
 
   const responseStatus = useMemo(() => {
@@ -115,33 +139,6 @@ export default function App() {
     };
   }, [plan, v2Down, northBridgeBlocked]);
 
-  const alertCount = useMemo(() => {
-    let count = 1; // Urgent St. Jude shelter + shortage baseline
-    if (plan.hasUncertainActiveRoute) count += plan.uncertainActiveSegmentIds.length;
-    if (northBridgeBlocked) count += 1;
-    if (v2Down) count += 1;
-    return count;
-  }, [plan, northBridgeBlocked, v2Down]);
-
-  const swarmUpdatedCount = useMemo(
-    () => plan.specialistBriefs.filter((b) => b.changedInLastUpdate).length,
-    [plan.specialistBriefs]
-  );
-
-  // Clear transient map highlight beacon after 3.8s
-  useEffect(() => {
-    if (!highlightedLocationId) return;
-    const timer = window.setTimeout(() => {
-      setHighlightedLocationId(null);
-    }, 3800);
-    return () => window.clearTimeout(timer);
-  }, [highlightedLocationId]);
-
-  const triggerHighlight = (locationId: string | null) => {
-    if (!locationId) return;
-    setHighlightedLocationId(locationId);
-  };
-
   const handleScrubTimeline = (nextIndex: number, stopPlayback = true) => {
     if (stopPlayback) setIsPlaying(false);
     const clamped = Math.max(0, Math.min(TIMELINE_EVENTS.length - 1, nextIndex));
@@ -153,17 +150,14 @@ export default function App() {
     setScenarioContext(snapshot.context);
     setChangeAlert(snapshot.alert);
     setApprovals({});
-    setPulseKey((k) => k + 1);
 
     const evt = TIMELINE_EVENTS[clamped];
     if (evt.addedReport) {
       setSelectedSegmentId(evt.addedReport.segmentId);
       setSelectedShelterId(null);
-      triggerHighlight(evt.addedReport.segmentId);
     } else if (evt.category === 'fleet') {
       setSelectedSegmentId('bridge-south');
       setSelectedShelterId(null);
-      triggerHighlight('bridge-south');
     }
   };
 
@@ -230,8 +224,6 @@ export default function App() {
     setChangeAlert(alert);
     setSelectedSegmentId(payload.segmentId);
     setSelectedShelterId(null);
-    triggerHighlight(payload.segmentId);
-    setPulseKey((k) => k + 1);
 
     setApprovals((prev) => {
       const next = { ...prev };
@@ -265,7 +257,6 @@ export default function App() {
     setGroundChecks((prev) => [newTask, ...prev]);
     setSelectedSegmentId(segmentId);
     setSelectedShelterId(null);
-    triggerHighlight(segmentId);
   };
 
   const handleResolveGroundCheck = (
@@ -310,10 +301,8 @@ export default function App() {
     setChangeAlert(null);
     setGroundChecks([]);
     setApprovals({});
-    setSelectedSegmentId('bridge-north');
+    setSelectedSegmentId(null);
     setSelectedShelterId(null);
-    setHighlightedLocationId(null);
-    setPulseKey((k) => k + 1);
   };
 
   const handleSelectSegment = (segmentId: string | null) => {
@@ -326,13 +315,6 @@ export default function App() {
     if (shelterId) setSelectedSegmentId(null);
   };
 
-  const handleLocateSegmentOnMap = (segmentId: string) => {
-    setActiveView('situation-room');
-    setSelectedSegmentId(segmentId);
-    setSelectedShelterId(null);
-    triggerHighlight(segmentId);
-  };
-
   const handleOpenReportModal = (segmentId?: string) => {
     setModalSegmentId(segmentId);
     setReportModalOpen(true);
@@ -340,185 +322,296 @@ export default function App() {
 
   const firstUncertainSegId = plan.uncertainActiveSegmentIds[0];
 
+  const StatusIcon =
+    responseStatus.tone === 'urgent'
+      ? OctagonX
+      : responseStatus.tone === 'warning'
+        ? AlertTriangle
+        : CheckCircle2;
+
+  const statusToneClasses =
+    responseStatus.tone === 'urgent'
+      ? 'text-rose-200 bg-rose-500/15 border-rose-500/40'
+      : responseStatus.tone === 'warning'
+        ? 'text-amber-200 bg-amber-500/15 border-amber-500/40'
+        : 'text-emerald-200 bg-emerald-500/15 border-emerald-500/40';
+
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        id="top"
-        className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#070D19] text-[#F1F5F9] flex flex-col"
+    <div id="top" className="min-h-screen bg-[#060B16] text-[#E2E8F0] flex">
+      <a
+        href="#main-workspace"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-[#22D3EE] focus:text-[#04121E] focus:rounded-md text-xs font-semibold"
       >
-        <a
-          href="#main-workspace"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-sky-400 focus:text-[#0B1220] focus:rounded-lg text-xs font-semibold"
-        >
-          Skip to emergency command workspace
-        </a>
+        Skip to emergency coordination workspace
+      </a>
 
-        {/* Top Situation Room Status Ribbon */}
-        <TopStatusRibbon
-          scenarioContext={scenarioContext}
-          responseStatus={responseStatus}
-          isPlaying={isPlaying}
-          northBridgeBlocked={northBridgeBlocked}
-          hasUncertainActiveRoute={plan.hasUncertainActiveRoute}
-          firstUncertainSegId={firstUncertainSegId}
-          activeCheckSegmentIds={activeCheckSegmentIds}
-          drawerOpen={drawerOpen}
-          onToggleDrawer={() => setDrawerOpen((prev) => !prev)}
-          onSimulateFlood={handleSimulateFlood}
-          onReportNorthBridgeBlocked={handleReportNorthBridgeBlocked}
-          onRequestGroundCheck={handleRequestGroundCheck}
-          onOpenReportModal={() => handleOpenReportModal()}
-          onResetDemo={handleResetDemo}
-        />
+      {/* Collapsible Sidebar Navigation */}
+      <SidebarNav
+        activeView={activeView}
+        onSelectView={setActiveView}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        flaggedCount={flaggedCount}
+        pendingApprovalCount={pendingApprovalCount}
+        queuedChecksCount={activeCheckSegmentIds.size}
+      />
 
-        {/* Workspace Shell: Left Rail + Center Stage + Bottom Timeline */}
-        <div className="flex-1 flex min-h-0 overflow-hidden relative">
-          <SidebarNav
-            activeView={activeView}
-            onSelectView={setActiveView}
-            alertCount={alertCount}
-            uncertainCount={plan.uncertainActiveSegmentIds.length}
-            swarmUpdatedCount={swarmUpdatedCount}
-          />
+      {/* Right Shell Column */}
+      <div className="flex-1 min-w-0 flex flex-col pb-14 lg:pb-0">
+        {/* Top Command Header */}
+        <header className="bg-[#081020]/90 backdrop-blur-md border-b border-[#1B2E52] sticky top-0 z-20">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            {/* Brand + Incident + Status */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+              <a
+                href="#top"
+                className="lg:hidden font-display text-lg font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0"
+              >
+                Signal Loom
+              </a>
+              <span aria-hidden="true" className="lg:hidden text-[#334E7D]">/</span>
+              <h1 className="font-display text-sm sm:text-base font-semibold text-[#F8FAFC] whitespace-nowrap shrink-0">
+                {SCENARIO_META.incidentName}
+              </h1>
 
-          <main
-            id="main-workspace"
-            className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
-          >
-            {/* Primary Active Stage */}
-            <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
-              <AnimatePresence mode="wait">
-                {activeView === 'situation-room' ? (
-                  <motion.div
-                    key="situation-room"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0"
-                  >
-                    {/* Map Stage + Compact Top KPI Strip */}
-                    <div className="flex-1 flex flex-col min-w-0 min-h-0 relative bg-[#070D19]">
-                      <div className="px-3 pt-2 pb-1 z-10 shrink-0">
-                        <OverviewMetrics plan={plan} variant="dock" />
-                      </div>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold max-w-full ${statusToneClasses}`}
+              >
+                <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{responseStatus.label}</span>
+              </span>
 
-                      <div className="flex-1 min-h-[420px] sm:min-h-[480px] lg:min-h-0 flex flex-col">
-                        <TacticalMap
-                          plan={plan}
-                          riverStage={scenarioContext.riverStage}
-                          selectedSegmentId={selectedSegmentId}
-                          selectedShelterId={selectedShelterId}
-                          highlightedLocationId={highlightedLocationId}
-                          onSelectSegment={handleSelectSegment}
-                          onSelectShelter={handleSelectShelter}
-                          onRequestGroundCheck={handleRequestGroundCheck}
-                          onOpenReportModal={handleOpenReportModal}
-                          activeCheckSegmentIds={activeCheckSegmentIds}
-                          drawerOpen={drawerOpen}
-                          alertCount={alertCount}
-                          onOpenDrawer={() => setDrawerOpen(true)}
-                          stageMode
-                        />
-                      </div>
-                    </div>
-
-                    {/* Right Collapsible Slide-Over Incident Drawer (Desktop) / Stacked Sheet (Mobile) */}
-                    <IncidentDrawer
-                      isOpen={drawerOpen}
-                      onClose={() => setDrawerOpen(false)}
-                      plan={plan}
-                      reports={reports}
-                      groundChecks={groundChecks}
-                      approvals={approvals}
-                      selectedShelterId={selectedShelterId}
-                      activeCheckSegmentIds={activeCheckSegmentIds}
-                      onSetApproval={(id, state) =>
-                        setApprovals((prev) => ({ ...prev, [id]: state }))
-                      }
-                      onSelectSegment={(segId) => handleSelectSegment(segId)}
-                      onSelectShelter={(shelterId) => handleSelectShelter(shelterId)}
-                      onRequestGroundCheck={handleRequestGroundCheck}
-                      onResolveGroundCheck={handleResolveGroundCheck}
-                      onOpenReportModal={handleOpenReportModal}
-                      onHighlightLocation={triggerHighlight}
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key={activeView}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18 }}
-                    className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-5"
-                  >
-                    {activeView === 'mission-flow' && (
-                      <>
-                        <MissionFlowPanel
-                          plan={plan}
-                          reports={reports}
-                          approvals={approvals}
-                          groundChecks={groundChecks}
-                          scenarioContext={scenarioContext}
-                          onSelectSegment={handleLocateSegmentOnMap}
-                        />
-                        <EvidenceAndChecks
-                          reports={reports}
-                          plan={plan}
-                          groundChecks={groundChecks}
-                          onSelectSegment={handleLocateSegmentOnMap}
-                          onRequestGroundCheck={handleRequestGroundCheck}
-                          onResolveGroundCheck={handleResolveGroundCheck}
-                          onOpenReportModal={handleOpenReportModal}
-                        />
-                      </>
-                    )}
-
-                    {activeView === 'orders' && (
-                      <>
-                        <DraftPlanPanel
-                          plan={plan}
-                          approvals={approvals}
-                          onSetApproval={(id, state) =>
-                            setApprovals((prev) => ({ ...prev, [id]: state }))
-                          }
-                          onRequestGroundCheck={handleRequestGroundCheck}
-                          onSelectSegment={handleLocateSegmentOnMap}
-                          activeCheckSegmentIds={activeCheckSegmentIds}
-                        />
-                        <UrgentSheltersPanel
-                          plan={plan}
-                          selectedShelterId={selectedShelterId}
-                          onSelectShelter={(id) => {
-                            setActiveView('situation-room');
-                            handleSelectShelter(id);
-                            triggerHighlight(id);
-                          }}
-                        />
-                      </>
-                    )}
-
-                    {activeView === 'inventory' && (
-                      <>
-                        <SupplyFlowChart plan={plan} />
-                        <DepotFleetPanel plan={plan} />
-                      </>
-                    )}
-
-                    {activeView === 'agents' && (
-                      <AgentSwarmSection
-                        briefs={plan.specialistBriefs}
-                        pulseKey={pulseKey}
-                      />
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <span className="text-xs text-[#94A3B8] font-mono-tabular whitespace-nowrap">
+                {scenarioContext.currentClock} · River {scenarioContext.riverStage}
+              </span>
             </div>
 
-            {/* Bottom Expandable Mission Timeline */}
-            <div className="mb-[52px] lg:mb-0 shrink-0">
+            {/* Primary & Supporting Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!northBridgeBlocked ? (
+                <button
+                  type="button"
+                  onClick={handleReportNorthBridgeBlocked}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-500 transition-colors whitespace-nowrap shrink-0 shadow-[0_0_20px_-6px_rgba(244,63,94,0.55)]"
+                >
+                  <OctagonX className="w-3.5 h-3.5" aria-hidden="true" />
+                  Report North Bridge Blocked
+                </button>
+              ) : (
+                firstUncertainSegId && (
+                  <button
+                    type="button"
+                    onClick={() => handleRequestGroundCheck(firstUncertainSegId)}
+                    disabled={activeCheckSegmentIds.has(firstUncertainSegId)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-200 bg-amber-500/15 border border-amber-500/45 rounded-lg hover:bg-amber-500/25 disabled:opacity-55 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    {activeCheckSegmentIds.has(firstUncertainSegId)
+                      ? 'Ground Check Queued'
+                      : 'Request Ground Check'}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleOpenReportModal()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E2E8F0] bg-[#0D1A33] border border-[#243D6B] rounded-lg hover:border-[#22D3EE]/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                Add Report
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSimulateFlood}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#04121E] bg-[#22D3EE] rounded-lg hover:bg-[#67E8F9] transition-colors whitespace-nowrap shrink-0"
+              >
+                <CloudRain className="w-3.5 h-3.5" aria-hidden="true" />
+                {isPlaying ? 'Pause Timeline' : 'Simulate Flood'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E2E8F0] bg-[#0D1A33] border border-[#243D6B] rounded-lg hover:border-[#22D3EE]/50 hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#22D3EE]" aria-hidden="true" />
+                <span>Incident Drawer</span>
+                {flaggedCount > 0 && (
+                  <span className="font-mono-tabular text-[11px] font-semibold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-200 border border-amber-500/35">
+                    {flaggedCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#94A3B8] bg-[#091326] border border-[#1B2E52] rounded-lg hover:text-[#F8FAFC] hover:border-[#2A497D] transition-colors whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Reset
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Operations Workspace */}
+        <main
+          id="main-workspace"
+          className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1"
+        >
+          {/* Top Operational KPI Summary */}
+          <OverviewMetrics
+            plan={plan}
+            approvals={approvals}
+            onInspectSegment={(segId) => handleSelectSegment(segId)}
+            onRequestGroundCheck={handleRequestGroundCheck}
+            activeCheckSegmentIds={activeCheckSegmentIds}
+          />
+
+          {/* Clear Re-Plan Notice when an Event or Report Updates the Plan */}
+          {changeAlert && (
+            <section
+              role="status"
+              aria-live="polite"
+              className="bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-3.5"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{changeAlert.title}</span>
+                  </div>
+                  <p className="text-xs text-[#F8FAFC]">
+                    <span className="font-semibold text-amber-200">Affected delivery: </span>
+                    {changeAlert.affectedDelivery}
+                  </p>
+                  <p className="text-xs text-[#F8FAFC]">
+                    <span className="font-semibold text-amber-200">Revised recommendation: </span>
+                    {changeAlert.revisedRecommendation}
+                  </p>
+                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                    {changeAlert.explanation}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {changeAlert.requiresGroundCheck && changeAlert.targetSegmentId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRequestGroundCheck(changeAlert.targetSegmentId!)
+                      }
+                      disabled={activeCheckSegmentIds.has(changeAlert.targetSegmentId)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-200 bg-[#0B1426] border border-amber-500/45 rounded-md hover:bg-amber-500/20 disabled:opacity-55 transition-colors whitespace-nowrap"
+                    >
+                      <SearchCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      {activeCheckSegmentIds.has(changeAlert.targetSegmentId)
+                        ? 'Ground check requested'
+                        : `Request ground check (${
+                            plan.evaluatedSegments[changeAlert.targetSegmentId]?.segment
+                              .name
+                          })`}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setChangeAlert(null)}
+                    aria-label="Dismiss update notice"
+                    className="p-1.5 rounded-md text-amber-300 hover:bg-amber-500/20"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* View 1: Overview (Unobstructed Map Focus + Orders + Timeline + Visualizations + Swarm) */}
+          {activeView === 'overview' && (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-8 space-y-4">
+                  <TacticalMap
+                    plan={plan}
+                    riverStage={scenarioContext.riverStage}
+                    selectedSegmentId={selectedSegmentId}
+                    selectedShelterId={selectedShelterId}
+                    onSelectSegment={handleSelectSegment}
+                    onSelectShelter={handleSelectShelter}
+                    onRequestGroundCheck={handleRequestGroundCheck}
+                    onOpenReportModal={handleOpenReportModal}
+                    activeCheckSegmentIds={activeCheckSegmentIds}
+                  />
+
+                  <TimelineControlPanel
+                    currentIndex={timelineIndex}
+                    isPlaying={isPlaying}
+                    onScrub={(idx) => handleScrubTimeline(idx, true)}
+                    onTogglePlay={handleSimulateFlood}
+                  />
+                </div>
+
+                <div className="lg:col-span-4 space-y-4">
+                  <DraftPlanPanel
+                    plan={plan}
+                    approvals={approvals}
+                    onSetApproval={(id, state) =>
+                      setApprovals((prev) => ({ ...prev, [id]: state }))
+                    }
+                    onRequestGroundCheck={handleRequestGroundCheck}
+                    onSelectSegment={handleSelectSegment}
+                    activeCheckSegmentIds={activeCheckSegmentIds}
+                  />
+                </div>
+              </div>
+
+              <SupplyFlowChart plan={plan} />
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-7">
+                  <EvidenceAndChecks
+                    reports={reports}
+                    plan={plan}
+                    groundChecks={groundChecks}
+                    onSelectSegment={handleSelectSegment}
+                    onRequestGroundCheck={handleRequestGroundCheck}
+                    onResolveGroundCheck={handleResolveGroundCheck}
+                    onOpenReportModal={handleOpenReportModal}
+                  />
+                </div>
+
+                <div className="lg:col-span-5 space-y-4">
+                  <UrgentSheltersPanel
+                    plan={plan}
+                    selectedShelterId={selectedShelterId}
+                    onSelectShelter={handleSelectShelter}
+                  />
+
+                  <DepotFleetPanel plan={plan} />
+                </div>
+              </div>
+
+              <AgentSwarmSection briefs={plan.specialistBriefs} />
+            </>
+          )}
+
+          {/* View 2: Full-Stage Operations Map */}
+          {activeView === 'map' && (
+            <div className="space-y-4">
+              <TacticalMap
+                plan={plan}
+                riverStage={scenarioContext.riverStage}
+                selectedSegmentId={selectedSegmentId}
+                selectedShelterId={selectedShelterId}
+                onSelectSegment={handleSelectSegment}
+                onSelectShelter={handleSelectShelter}
+                onRequestGroundCheck={handleRequestGroundCheck}
+                onOpenReportModal={handleOpenReportModal}
+                activeCheckSegmentIds={activeCheckSegmentIds}
+              />
               <TimelineControlPanel
                 currentIndex={timelineIndex}
                 isPlaying={isPlaying}
@@ -526,26 +619,113 @@ export default function App() {
                 onTogglePlay={handleSimulateFlood}
               />
             </div>
-          </main>
-        </div>
+          )}
 
-        {/* Severity-Coded Transient Alert Toast */}
-        <ToastOverlay
-          changeAlert={changeAlert}
-          plan={plan}
-          activeCheckSegmentIds={activeCheckSegmentIds}
-          onDismiss={() => setChangeAlert(null)}
-          onFocusLocation={handleLocateSegmentOnMap}
-          onRequestGroundCheck={handleRequestGroundCheck}
-        />
+          {/* View 3: Delivery Orders */}
+          {activeView === 'orders' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-7 space-y-4">
+                <DraftPlanPanel
+                  plan={plan}
+                  approvals={approvals}
+                  onSetApproval={(id, state) =>
+                    setApprovals((prev) => ({ ...prev, [id]: state }))
+                  }
+                  onRequestGroundCheck={handleRequestGroundCheck}
+                  onSelectSegment={(segId) => {
+                    handleSelectSegment(segId);
+                    setActiveView('map');
+                  }}
+                  activeCheckSegmentIds={activeCheckSegmentIds}
+                />
+              </div>
+              <div className="lg:col-span-5 space-y-4">
+                <UrgentSheltersPanel
+                  plan={plan}
+                  selectedShelterId={selectedShelterId}
+                  onSelectShelter={handleSelectShelter}
+                />
+                <DepotFleetPanel plan={plan} />
+              </div>
+            </div>
+          )}
 
-        <ReportModal
-          isOpen={reportModalOpen}
-          initialSegmentId={modalSegmentId}
-          onClose={() => setReportModalOpen(false)}
-          onSubmitReport={applyNewReport}
-        />
+          {/* View 4: Supply & Fleet */}
+          {activeView === 'supply' && (
+            <div className="space-y-5">
+              <SupplyFlowChart plan={plan} />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-6">
+                  <DepotFleetPanel plan={plan} />
+                </div>
+                <div className="lg:col-span-6">
+                  <UrgentSheltersPanel
+                    plan={plan}
+                    selectedShelterId={selectedShelterId}
+                    onSelectShelter={handleSelectShelter}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* View 5: Evidence & Recon */}
+          {activeView === 'evidence' && (
+            <EvidenceAndChecks
+              reports={reports}
+              plan={plan}
+              groundChecks={groundChecks}
+              onSelectSegment={(segId) => {
+                handleSelectSegment(segId);
+                setActiveView('map');
+              }}
+              onRequestGroundCheck={handleRequestGroundCheck}
+              onResolveGroundCheck={handleResolveGroundCheck}
+              onOpenReportModal={handleOpenReportModal}
+            />
+          )}
+
+          {/* View 6: Planning Swarm */}
+          {activeView === 'swarm' && (
+            <div className="space-y-5">
+              <AgentSwarmSection briefs={plan.specialistBriefs} />
+              <SupplyFlowChart plan={plan} />
+            </div>
+          )}
+        </main>
+
+        <footer className="border-t border-[#1B2E52] bg-[#081020] mt-4">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+            <span>Signal Loom · Eastbank Flood Emergency Logistics Prototype</span>
+            <span>
+              Local deterministic simulation · All dispatch proposals require human approval
+            </span>
+          </div>
+        </footer>
       </div>
-    </MotionConfig>
+
+      {/* Collapsible Incident Drawer */}
+      <IncidentDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        plan={plan}
+        changeAlert={changeAlert}
+        approvals={approvals}
+        activeCheckSegmentIds={activeCheckSegmentIds}
+        onSelectSegment={(segId) => handleSelectSegment(segId)}
+        onSelectShelter={(shelterId) => handleSelectShelter(shelterId)}
+        onRequestGroundCheck={handleRequestGroundCheck}
+        onSetApproval={(id, state) =>
+          setApprovals((prev) => ({ ...prev, [id]: state }))
+        }
+      />
+
+      <ReportModal
+        isOpen={reportModalOpen}
+        initialSegmentId={modalSegmentId}
+        onClose={() => setReportModalOpen(false)}
+        onSubmitReport={applyNewReport}
+      />
+    </div>
   );
 }
